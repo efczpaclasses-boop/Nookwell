@@ -3,35 +3,13 @@ import AppKit
 import NookwellCore
 import SwiftUI
 
-/// Folder silhouette with a short tab in the centre. The front panel is a flat palette fill.
-struct FolderBackShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let radius = rect.width * 0.12
-        let tabHeight = rect.height * 0.16
-        let tabWidth = rect.width * 0.38
-        let tabX = (rect.width - tabWidth) / 2
-        var path = Path()
-        path.addRoundedRect(
-            in: CGRect(x: tabX, y: 0, width: tabWidth, height: tabHeight + radius),
-            cornerSize: CGSize(width: radius * 0.65, height: radius * 0.65)
-        )
-        path.addRoundedRect(
-            in: CGRect(x: 0, y: tabHeight, width: rect.width, height: rect.height - tabHeight),
-            cornerSize: CGSize(width: radius, height: radius)
-        )
-        return path
-    }
-}
-
 struct FolderCard: View {
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
     var item: CatalogItem
     var width: CGFloat
     var session: BrowserSession
 
     @State private var hovered = false
-    @State private var peeks: [NSImage] = []
 
     private var folderURL: URL {
         FolderURL.normalize(session.currentURL.appendingPathComponent(item.name, isDirectory: true))
@@ -44,7 +22,7 @@ struct FolderCard: View {
             tile
             Text(item.name)
                 .font(.system(size: 13))
-                .foregroundStyle(theme.color("text.primary"))
+                .foregroundStyle(theme.color(selected ? "accent.onFill" : "text.primary"))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .truncationMode(.middle)
@@ -76,59 +54,11 @@ struct FolderCard: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { session.open(item) }
         .task(id: folderURL) { await measure() }
-        .task(id: peekKey) { await loadPeeks() }
     }
 
     private var tile: some View {
-        let height = width * 0.78
-        return ZStack(alignment: .top) {
-            FolderBackShape()
-                .fill(theme.color("folder.plain"))
-                .overlay(
-                    FolderBackShape().stroke(theme.color("folder.plain.ink"), lineWidth: 1)
-                )
-            if !peeks.isEmpty {
-                HStack(spacing: 4) {
-                    ForEach(Array(peeks.enumerated()), id: \.offset) { _, image in
-                        Image(nsImage: image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 28, height: 20)
-                            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-                    }
-                }
-                .padding(.top, height * 0.20)
-            }
-            frontPanel
-                .padding(.top, height * 0.26)
-                .padding(.horizontal, width * 0.045)
-                .padding(.bottom, height * 0.04)
-        }
-        .frame(width: width, height: height)
-        .overlay(alignment: .topTrailing) { hoverMenu }
-    }
-
-    private var frontPanel: some View {
-        let shape = RoundedRectangle(cornerRadius: width * 0.1, style: .continuous)
-        return shape
-            .fill(theme.color("folder.plain"))
-            .overlay(shape.strokeBorder(theme.color("folder.plain.ink"), lineWidth: 1))
-            .overlay {
-                Image(systemName: "folder")
-                    .font(.system(size: width * 0.22))
-                    .foregroundStyle(glyph)
-            }
-            .overlay(alignment: .bottomLeading) {
-                Text(summary)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(theme.color("text.primary"))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(theme.color("bg.card"), in: Capsule())
-                    .padding(6)
-            }
+        FolderTile(width: width, name: item.name, summary: summary)
+            .overlay(alignment: .topTrailing) { hoverMenu }
     }
 
     private var summary: String {
@@ -138,13 +68,6 @@ struct FolderCard: View {
             bytes: facts?.totalBytes,
             sizeReady: facts?.sizeReady == true
         )
-    }
-
-    private var glyph: Color {
-        if colorScheme == .dark {
-            return theme.color("accent.onFill")
-        }
-        return theme.color("folder.plain.ink")
     }
 
     @ViewBuilder
@@ -161,10 +84,6 @@ struct FolderCard: View {
         Button("Show in Finder") { session.reveal(item) }
     }
 
-    private var peekKey: String {
-        session.facts(for: folderURL)?.previewNames.joined(separator: "\n") ?? ""
-    }
-
     private func measure() async {
         if session.facts(for: folderURL) != nil { return }
         let url = folderURL
@@ -179,31 +98,10 @@ struct FolderCard: View {
         guard !Task.isCancelled else { return }
         session.remember(facts, for: url)
     }
-
-    private func loadPeeks() async {
-        let names = session.facts(for: folderURL)?.previewNames ?? []
-        guard !names.isEmpty else {
-            peeks = []
-            return
-        }
-        var images: [NSImage] = []
-        for name in names.prefix(3) {
-            if Task.isCancelled { return }
-            let child = folderURL.appendingPathComponent(name)
-            if let image = await ThumbnailLoader.shared.thumbnail(
-                for: child,
-                pointSize: CGSize(width: 36, height: 28)
-            ) {
-                images.append(image)
-            }
-        }
-        if !Task.isCancelled { peeks = images }
-    }
 }
 
 struct FileCard: View {
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
     var item: CatalogItem
     var width: CGFloat
     var session: BrowserSession
@@ -270,10 +168,10 @@ struct FileCard: View {
 
     private var preview: some View {
         ZStack {
-            theme.color(kind.fillToken)
-            Image(systemName: kind.symbolName)
+            theme.color(KindPaint.fillToken(filename: item.name, kind: kind))
+            Image(systemName: kind == .image && KindPaint.fillToken(filename: item.name, kind: kind) == "kind.screenshot" ? "camera.viewfinder" : kind.symbolName)
                 .font(.system(size: width * 0.22))
-                .foregroundStyle(glyph)
+                .foregroundStyle(theme.color(KindPaint.onToken(filename: item.name, kind: kind)))
             if let thumbnail {
                 Image(nsImage: thumbnail)
                     .resizable()
@@ -288,10 +186,10 @@ struct FileCard: View {
                         Spacer()
                         Text(durationText)
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(theme.color("bg.card"))
+                            .foregroundStyle(theme.color("pill.text"))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(theme.color("text.primary"), in: Capsule())
+                            .background(theme.color("pill.fill"), in: Capsule())
                             .padding(6)
                     }
                 }
@@ -306,15 +204,15 @@ struct FileCard: View {
         HStack(alignment: .top, spacing: 6) {
             Text(FolderText.badgeLetters(filename: item.name))
                 .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(theme.color("accent.onFill"))
+                .foregroundStyle(theme.color(KindPaint.onToken(filename: item.name, kind: kind)))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
                 .frame(minWidth: 14, minHeight: 14)
                 .padding(.horizontal, 2)
-                .background(theme.color(kind.fillToken), in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .background(theme.color(KindPaint.fillToken(filename: item.name, kind: kind)), in: RoundedRectangle(cornerRadius: 3, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .strokeBorder(theme.color(kind.inkToken), lineWidth: 1)
+                        .strokeBorder(theme.color(KindPaint.inkToken(filename: item.name, kind: kind)), lineWidth: 1)
                 )
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
@@ -342,13 +240,6 @@ struct FileCard: View {
         if width <= 112 { return 40 }
         if width >= 196 { return 52 }
         return 44
-    }
-
-    private var glyph: Color {
-        if colorScheme == .dark {
-            return theme.color("accent.onFill")
-        }
-        return theme.color(kind.inkToken)
     }
 
     private func loadThumbnail() async {

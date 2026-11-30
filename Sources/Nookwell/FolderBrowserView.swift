@@ -25,7 +25,7 @@ struct FolderBrowserView: View {
             hairline
             statusBar
         }
-        .background(theme.color("bg.window"))
+        .background(Color.clear)
         .navigationTitle(session.currentTitle)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {

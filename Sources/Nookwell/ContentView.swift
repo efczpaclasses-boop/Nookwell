@@ -29,6 +29,7 @@ struct ContentView: View {
             }
         }
         .foregroundStyle(theme.color("text.primary"))
+        .background(GlassPanel(role: .window))
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 sidebar.saveNow()

@@ -31,7 +31,7 @@ struct SidebarColumn: View {
             }
             footer
         }
-        .background(theme.color("bg.sidebar"))
+        .background(GlassPanel(role: .sidebar))
         .focusable()
         .onChange(of: sidebar.renameID) { _, id in focusedRename = id }
         .onKeyPress(.escape) {
@@ -241,7 +241,7 @@ struct SidebarColumn: View {
                 }
             }
             icon(shortcut, selected: selected, muted: unavailable)
-            title(shortcut.label, id: shortcut.id, primary: true, sectionHeader: false, muted: unavailable)
+            title(shortcut.label, id: shortcut.id, primary: true, sectionHeader: false, muted: unavailable, selected: selected)
             if unavailable {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 11))
@@ -391,8 +391,8 @@ struct SidebarColumn: View {
     }
 
     @ViewBuilder
-    private func title(_ text: String, id: UUID, primary: Bool, sectionHeader: Bool, muted: Bool = false) -> some View {
-        let token = (muted || sectionHeader) ? "text.tertiary" : "text.primary"
+    private func title(_ text: String, id: UUID, primary: Bool, sectionHeader: Bool, muted: Bool = false, selected: Bool = false) -> some View {
+        let token = selected ? "accent.onFill" : ((muted || sectionHeader) ? "text.tertiary" : "text.primary")
         if sidebar.renameID == id {
             TextField("", text: $sidebar.renameText)
                 .textFieldStyle(.plain)
@@ -424,10 +424,19 @@ struct SidebarColumn: View {
             } else {
                 Image(systemName: shortcut.symbolName)
                     .font(.system(size: 13))
-                    .foregroundStyle(theme.color(muted ? "text.tertiary" : (selected ? "accent.ink" : "text.secondary")))
+                    .foregroundStyle(theme.color(iconToken(shortcut, selected: selected, muted: muted)))
             }
         }
         .frame(width: 16, height: 16)
+    }
+
+    private func iconToken(_ shortcut: SidebarShortcut, selected: Bool, muted: Bool) -> String {
+        if selected { return "accent.onFill" }
+        if muted { return "text.tertiary" }
+        if shortcut.role == .shortcut || FolderSlots.isWellKnown(shortcut.label) {
+            return FolderSlots.token(forName: shortcut.label)
+        }
+        return "text.secondary"
     }
 
     private func removeButton(action: @escaping () -> Void) -> some View {
@@ -558,7 +567,7 @@ private struct TemplatePickerSheet: View {
                     HStack(spacing: 8) {
                         Image(systemName: template.symbolName)
                             .font(.system(size: 14))
-                            .foregroundStyle(theme.color("accent.onFill"))
+                            .foregroundStyle(theme.color(template.colourToken + ".on"))
                             .frame(width: 28, height: 28)
                             .background(theme.color(template.colourToken), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
@@ -672,7 +681,7 @@ struct EverydayPage: View {
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(theme.color("bg.window"))
+        .background(Color.clear)
         .navigationTitle("Everyday")
     }
 }
