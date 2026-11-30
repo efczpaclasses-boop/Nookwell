@@ -12,7 +12,6 @@ public enum TidyCompartment: String, CaseIterable, Codable, Sendable {
     case installers = "Installers"
     case code = "Code"
     case other = "Other"
-    case folders = "Folders"
     case duplicates = "Duplicates"
 
     public static func matchesDestination(_ name: String) -> Bool {
@@ -48,9 +47,10 @@ public enum TidySkipReason: String, Equatable, Sendable, Codable {
     case hidden
     case partialDownload
     case stillChanging
-    case destinationFolder
     case symbolicLink
     case unreadable
+    /// Every existing top-level folder stays where it is. Tidy never moves one.
+    case existingFolder = "existing folder, left in place"
 }
 
 public struct TidySkipped: Equatable, Sendable {
@@ -145,7 +145,6 @@ public struct TidyPlanner: Sendable {
 
         var skipped: [TidySkipped] = []
         var files: [Candidate] = []
-        var directories: [Candidate] = []
 
         for url in urls.sorted(by: { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }) {
             let name = url.lastPathComponent
@@ -168,22 +167,17 @@ public struct TidyPlanner: Sendable {
                 skipped.append(TidySkipped(name: name, path: path, reason: .partialDownload))
                 continue
             }
-            if isDirectory, TidyCompartment.matchesDestination(name) {
-                skipped.append(TidySkipped(name: name, path: path, reason: .destinationFolder))
+            if isDirectory {
+                skipped.append(TidySkipped(name: name, path: path, reason: .existingFolder))
                 continue
             }
-            if !isDirectory, let modified = values?.contentModificationDate,
+            if let modified = values?.contentModificationDate,
                now.timeIntervalSince(modified) < recentWindow {
                 skipped.append(TidySkipped(name: name, path: path, reason: .stillChanging))
                 continue
             }
             let size = Int64(values?.fileSize ?? 0)
-            let candidate = Candidate(name: name, path: path, url: url, byteSize: size, isDirectory: isDirectory)
-            if isDirectory {
-                directories.append(candidate)
-            } else {
-                files.append(candidate)
-            }
+            files.append(Candidate(name: name, path: path, url: url, byteSize: size, isDirectory: false))
         }
 
         let duplicatePaths = duplicatePaths(among: files, skipped: &skipped)
@@ -196,9 +190,6 @@ public struct TidyPlanner: Sendable {
                 compartment = TidyCompartment.forFile(kind: kind(of: file), name: file.name)
             }
             moves.append(move(file, compartment: compartment))
-        }
-        for directory in directories {
-            moves.append(move(directory, compartment: .folders))
         }
         moves.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         skipped.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

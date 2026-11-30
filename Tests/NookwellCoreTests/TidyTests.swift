@@ -42,7 +42,13 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(compartments["notes.txt"], .documents)
         XCTAssertEqual(compartments["photo.png"], .images)
         XCTAssertEqual(compartments["Screenshot 2026-11-30 at 10.00.00.png"], .screenshots)
-        XCTAssertEqual(compartments["Projects"], .folders)
+        XCTAssertNil(compartments["Projects"])
+        XCTAssertEqual(
+            plan.skipped.first { $0.name == "Projects" }?.reason,
+            .existingFolder
+        )
+        XCTAssertEqual(plan.skipped.first { $0.name == "Projects" }?.reason.rawValue, "existing folder, left in place")
+        XCTAssertFalse(plan.moves.contains { $0.isDirectory })
         XCTAssertEqual(plan.counts.first { $0.compartment == .images }?.count, 1)
         XCTAssertGreaterThan(plan.counts.first { $0.compartment == .images }?.totalBytes ?? 0, 0)
     }
@@ -70,7 +76,7 @@ final class TidyTests: XCTestCase {
         XCTAssertTrue(plan.skipped.contains { $0.name == "song.partial" && $0.reason == .partialDownload })
         XCTAssertTrue(plan.skipped.contains { $0.name == "track.mp3.download" && $0.reason == .partialDownload })
         XCTAssertTrue(plan.skipped.contains { $0.name == "fresh.txt" && $0.reason == .stillChanging })
-        XCTAssertTrue(plan.skipped.contains { $0.name == "Images" && $0.reason == .destinationFolder })
+        XCTAssertTrue(plan.skipped.contains { $0.name == "Images" && $0.reason == .existingFolder })
         XCTAssertFalse(plan.moves.contains { $0.sourcePath.contains("/Images/") })
     }
 
@@ -108,6 +114,8 @@ final class TidyTests: XCTestCase {
         let executor = TidyExecutor(journalDirectory: box.journal)
         let performed = try executor.perform(plan)
         XCTAssertNil(performed.stopped)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: box.root.appendingPathComponent("Projects/brief.txt").path))
+        XCTAssertFalse(plan.moves.contains { $0.name == "Projects" })
         XCTAssertEqual(try box.fileCount(), beforeCount)
         XCTAssertFalse(try box.signature() == before)
         let again = try TidyPlanner(now: Date()).plan(folder: box.root)
@@ -136,7 +144,7 @@ final class TidyTests: XCTestCase {
         let second = TidyExecutor(journalDirectory: box.journal)
         let undone = try second.undoLatest()
         XCTAssertFalse(undone.alreadyComplete)
-        XCTAssertFalse(undone.expired)
+        XCTAssertFalse(undone.alreadyKept)
         XCTAssertEqual(try box.signature(), before)
     }
 
@@ -166,19 +174,44 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(try box.fileCount(), beforeCount + 1)
     }
 
-    func testAJournalOlderThanSevenDaysIsLeftAlone() throws {
+    func testAnOldJournalCanStillBeUndone() throws {
         let box = try TidyBox.make()
         defer { try? TidyBox.discard(box) }
         try box.write("letter.txt", Data("dear".utf8))
+        let before = try box.signature()
         let plan = try TidyPlanner(now: Date()).plan(folder: box.root)
         let executor = TidyExecutor(journalDirectory: box.journal)
-        let performed = try executor.perform(plan, now: Date().addingTimeInterval(-8 * 24 * 60 * 60))
-        let tidy = try box.signature()
+        let performed = try executor.perform(plan, now: Date().addingTimeInterval(-800 * 24 * 60 * 60))
+        let pending = try executor.pendingJournals()
+        XCTAssertEqual(pending.map(\.url), [try XCTUnwrap(performed.journalURL)])
         let undone = try executor.undo(journalAt: try XCTUnwrap(performed.journalURL))
-        XCTAssertTrue(undone.expired)
+        XCTAssertFalse(undone.alreadyKept)
+        XCTAssertFalse(undone.restored.isEmpty)
+        XCTAssertEqual(try box.signature(), before)
+    }
+
+    func testAKeptJournalIsNotListedOrUndone() throws {
+        let box = try TidyBox.make()
+        defer { try? TidyBox.discard(box) }
+        try box.write("letter.txt", Data("dear".utf8))
+        try box.nest("Notes", file: "a.txt", data: Data("leave".utf8))
+        let plan = try TidyPlanner(now: Date()).plan(folder: box.root)
+        XCTAssertFalse(plan.moves.contains { $0.isDirectory || $0.name == "Notes" })
+        XCTAssertEqual(plan.skipped.first { $0.name == "Notes" }?.reason.rawValue, "existing folder, left in place")
+        let executor = TidyExecutor(journalDirectory: box.journal)
+        let performed = try executor.perform(plan)
+        let tidy = try box.signature()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: box.root.appendingPathComponent("Notes/a.txt").path))
+        XCTAssertEqual(try executor.pendingJournals().count, 1)
+        let kept = try executor.keepLatest()
+        XCTAssertEqual(kept, performed.journalURL)
+        XCTAssertTrue(try executor.pendingJournals().isEmpty)
+        let undone = try executor.undo(journalAt: try XCTUnwrap(performed.journalURL))
+        XCTAssertTrue(undone.alreadyKept)
         XCTAssertTrue(undone.restored.isEmpty)
+        XCTAssertEqual(try executor.undoLatest().restored, [])
         XCTAssertEqual(try box.signature(), tidy)
-        XCTAssertEqual(try box.fileCount(), 1)
+        XCTAssertFalse(try executor.keep(journalAt: try XCTUnwrap(performed.journalURL)))
     }
 
     func testAFailedMoveStopsAndDoesNotDropFiles() throws {
