@@ -77,10 +77,11 @@ jobs:
           shasum -a 256 Nookwell-macOS.zip
 
       - name: Upload app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: Nookwell-macOS
+          # v7 archive:false stores this ditto zip unchanged, so the download is one archive.
           path: Nookwell-macOS.zip
+          archive: false
           if-no-files-found: error
           retention-days: 30
 
