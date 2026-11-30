@@ -95,13 +95,13 @@ struct StreamingSHA256 {
 }
 
 enum FileDigest {
-    /// Hash a file in 64 KB reads. Two files with the same digest are byte-identical.
+    /// Hash a file in 1 MB reads. Two files with the same digest are byte-identical.
     static func sha256(of url: URL) throws -> [UInt8] {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hasher = StreamingSHA256()
         while true {
-            let chunk = try handle.read(upToCount: 64 * 1024) ?? Data()
+            let chunk = try handle.read(upToCount: 1024 * 1024) ?? Data()
             if chunk.isEmpty { break }
             hasher.update(chunk)
         }

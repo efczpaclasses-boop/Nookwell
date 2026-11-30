@@ -244,7 +244,7 @@ private func fileCount(_ root: URL) throws -> Int {
     return count
 }
 
-private struct TidyBox {
+struct TidyBox {
     var root: URL
     var journal: URL
 
@@ -318,4 +318,4 @@ private func NookwellCoreTests_fileCount(_ root: URL) throws -> Int {
     try fileCount(root)
 }
 
-private struct TidyBoxRefusal: Error {}
+struct TidyBoxRefusal: Error {}

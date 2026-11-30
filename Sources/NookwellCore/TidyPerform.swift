@@ -78,7 +78,7 @@ public struct TidyExecutor: Sendable {
     }
 
     public func perform(_ plan: TidyPlan, now: Date = Date()) throws -> TidyPerformReport {
-        guard !plan.moves.isEmpty else {
+        guard plan.moves.contains(where: \.included) else {
             return TidyPerformReport(journalURL: nil, moved: [], stopped: nil)
         }
         let journal = try Journal.open(directory: journalDirectory, root: plan.root, now: now)
@@ -88,7 +88,7 @@ public struct TidyExecutor: Sendable {
         var moved: [String] = []
         var stopped: TidyFailure?
 
-        let ordered = Self.blockersFirst(plan.moves, root: plan.root)
+        let ordered = Self.blockersFirst(plan.moves.filter(\.included), root: plan.root)
         for item in ordered {
             guard TidyPaths.contains(item.sourcePath, in: plan.root) else {
                 stopped = TidyFailure(path: item.sourcePath, message: "Outside the tidy folder")
@@ -101,9 +101,9 @@ public struct TidyExecutor: Sendable {
             }
             let directory: URL
             do {
-                directory = try journal.destinationDirectory(root: rootURL, compartment: item.compartment, fileManager: fm)
+                directory = try journal.ensureDirectory(root: rootURL, relative: item.destinationFolder, fileManager: fm)
             } catch {
-                stopped = TidyFailure(path: item.sourcePath, message: "Could not open \(item.compartment.rawValue)")
+                stopped = TidyFailure(path: item.sourcePath, message: "Could not open \(item.destinationFolder)")
                 break
             }
             let directoryPath = TidyPaths.standardized(directory)
@@ -135,6 +135,14 @@ public struct TidyExecutor: Sendable {
                 try? journal.append(JournalLine(kind: "cancel", from: item.sourcePath, to: destinationPath))
                 stopped = TidyFailure(path: item.sourcePath, message: "Move failed")
                 break
+            }
+        }
+        if stopped == nil {
+            for path in plan.removals where TidyPaths.contains(path, in: plan.root) {
+                let contents = (try? fm.contentsOfDirectory(atPath: path)) ?? ["occupied"]
+                guard contents.isEmpty else { continue }
+                try? journal.append(JournalLine(kind: "removedDirectory", path: path))
+                try? fm.removeItem(at: URL(fileURLWithPath: path, isDirectory: true))
             }
         }
         return TidyPerformReport(journalURL: journal.url, moved: moved, stopped: stopped)
@@ -191,6 +199,11 @@ public struct TidyExecutor: Sendable {
             var report = TidyUndoReport.none
             report.alreadyComplete = true
             return report
+        }
+        let fmEarly = FileManager.default
+        for line in lines.reversed() where line.kind == "removedDirectory" {
+            guard let path = line.path, TidyPaths.contains(path, in: root), !fmEarly.fileExists(atPath: path) else { continue }
+            try? fmEarly.createDirectory(at: URL(fileURLWithPath: path, isDirectory: true), withIntermediateDirectories: true)
         }
         let cancelled = Set(lines.filter { $0.kind == "cancel" }.compactMap(\.from))
         let moves = lines.filter { $0.kind == "move" && $0.from.map { !cancelled.contains($0) } == true }
@@ -324,6 +337,30 @@ private struct Journal {
         try append(header, to: url)
         try DurableLog.syncDirectory(folder)
         return Journal(url: url, root: root)
+    }
+
+    func ensureDirectory(root rootURL: URL, relative: String, fileManager: FileManager) throws -> URL {
+        var current = rootURL
+        let parts = relative.split(separator: "/").map(String.init).filter { !$0.isEmpty }
+        if parts.isEmpty { return rootURL }
+        for name in parts {
+            guard name != ".", name != ".." else { throw TidyError.outsideRoot }
+            if let existing = child(of: current, named: name, fileManager: fileManager) {
+                var isDirectory: ObjCBool = false
+                if fileManager.fileExists(atPath: existing.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                    current = existing
+                    continue
+                }
+                throw TidyError.unreadable(existing.path)
+            }
+            let next = current.appendingPathComponent(name, isDirectory: true)
+            let path = TidyPaths.standardized(next)
+            guard TidyPaths.contains(path, in: root) else { throw TidyError.outsideRoot }
+            try Self.append(JournalLine(kind: "directory", path: path), to: url)
+            try fileManager.createDirectory(at: next, withIntermediateDirectories: false)
+            current = next
+        }
+        return current
     }
 
     func destinationDirectory(root rootURL: URL, compartment: TidyCompartment, fileManager: FileManager) throws -> URL {

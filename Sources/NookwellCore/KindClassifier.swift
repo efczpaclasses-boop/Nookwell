@@ -103,6 +103,8 @@ public enum KindClassifier {
         if data.count >= 12, data.subdata(in: 4..<8).elementsEqual(Array("ftyp".utf8)) {
             let brand = data.subdata(in: 8..<12)
             if brand.elementsEqual(Array("M4A ".utf8)) || brand.elementsEqual(Array("M4B ".utf8)) { return .audio }
+            let imageBrands = ["heic", "heix", "hevc", "mif1", "msf1"]
+            if imageBrands.contains(where: { brand.prefix(4).elementsEqual(Array($0.utf8)) }) { return .image }
             return .video
         }
         return nil

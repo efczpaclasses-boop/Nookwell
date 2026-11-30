@@ -12,7 +12,7 @@ public enum TidyCompartment: String, CaseIterable, Codable, Sendable {
     case installers = "Installers"
     case code = "Code"
     case other = "Other"
-    case duplicates = "Duplicates"
+    case duplicates = "Exact copies"
 
     public static func matchesDestination(_ name: String) -> Bool {
         allCases.contains { $0.rawValue.caseInsensitiveCompare(name) == .orderedSame }
@@ -35,11 +35,16 @@ public enum TidyCompartment: String, CaseIterable, Codable, Sendable {
 }
 
 enum ScreenshotNames {
-    /// macOS saves screen captures as "Screenshot …" or, on older systems, "Screen Shot …".
+    /// English macOS names: "Screenshot 2026-11-30 …" or "Screen Recording 2026-11-30 …".
     static func matches(_ filename: String) -> Bool {
         let base = (filename as NSString).deletingPathExtension
         let folded = base.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en"))
-        return folded.hasPrefix("screenshot") || folded.hasPrefix("screen shot")
+        for prefix in ["screenshot ", "screen shot ", "screen recording "] {
+            guard folded.hasPrefix(prefix) else { continue }
+            let rest = folded.dropFirst(prefix.count)
+            if rest.first?.isNumber == true { return true }
+        }
+        return false
     }
 }
 
@@ -65,9 +70,15 @@ public struct TidyPlannedMove: Equatable, Sendable, Identifiable {
     public var compartment: TidyCompartment
     public var byteSize: Int64
     public var isDirectory: Bool
+    /// Folder under the tidy root. A user folder name, a kind folder, or "Exact copies".
+    public var destinationFolder: String
+    /// Unticked rows and "Leave here" stay out of the move.
+    public var included: Bool
     /// Preferred destination, relative to the tidy root. A clash at move time may add " 2".
     public var proposedRelativePath: String
     public var id: String { sourcePath }
+
+    public var reason: String?
 }
 
 public struct TidyCompartmentCount: Equatable, Sendable {
@@ -82,6 +93,8 @@ public struct TidyPlan: Equatable, Sendable {
     public var moves: [TidyPlannedMove]
     public var skipped: [TidySkipped]
     public var counts: [TidyCompartmentCount]
+    /// Folders emptied by an approved merge. Removed only when empty, and recreated on undo.
+    public var removals: [String]
 
     public var fileCount: Int { moves.reduce(0) { $0 + ($1.isDirectory ? 0 : 1) } }
 }
@@ -119,10 +132,12 @@ public struct TidyPlanner: Sendable {
     public var now: Date
     /// Files modified more recently than this are left alone (S12). Folders are not held back.
     public var recentWindow: TimeInterval
+    public var meter: TidyHashMeter?
 
-    public init(now: Date = Date(), recentWindow: TimeInterval = 60) {
+    public init(now: Date = Date(), recentWindow: TimeInterval = 60, meter: TidyHashMeter? = nil) {
         self.now = now
         self.recentWindow = recentWindow
+        self.meter = meter
     }
 
     public func plan(folder: URL) throws -> TidyPlan {
@@ -177,10 +192,19 @@ public struct TidyPlanner: Sendable {
                 continue
             }
             let size = Int64(values?.fileSize ?? 0)
-            files.append(Candidate(name: name, path: path, url: url, byteSize: size, isDirectory: false))
+            let dates = try? url.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey])
+            let birth = dates?.creationDate
+            let modified = dates?.contentModificationDate
+            let created: Date
+            if let birth, let modified, birth > modified {
+                created = modified
+            } else {
+                created = birth ?? modified ?? .distantPast
+            }
+            files.append(Candidate(name: name, path: path, url: url, byteSize: size, isDirectory: false, created: created))
         }
 
-        let duplicatePaths = duplicatePaths(among: files, skipped: &skipped)
+        let duplicatePaths = duplicatePaths(among: files, skipped: &skipped, meter: meter)
         var moves: [TidyPlannedMove] = []
         for file in files where !skipped.contains(where: { $0.path == file.path }) {
             let compartment: TidyCompartment
@@ -193,7 +217,7 @@ public struct TidyPlanner: Sendable {
         }
         moves.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         skipped.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        return TidyPlan(root: root, moves: moves, skipped: skipped, counts: counts(for: moves))
+        return TidyPlan(root: root, moves: moves, skipped: skipped, counts: counts(for: moves), removals: [])
     }
 
     private func move(_ item: Candidate, compartment: TidyCompartment) -> TidyPlannedMove {
@@ -203,7 +227,10 @@ public struct TidyPlanner: Sendable {
             compartment: compartment,
             byteSize: item.byteSize,
             isDirectory: item.isDirectory,
-            proposedRelativePath: "\(compartment.rawValue)/\(item.name)"
+            destinationFolder: compartment.rawValue,
+            included: true,
+            proposedRelativePath: "\(compartment.rawValue)/\(item.name)",
+            reason: nil
         )
     }
 
@@ -216,8 +243,8 @@ public struct TidyPlanner: Sendable {
         }
     }
 
-    /// Files that share a size are hashed. The first name in each identical group stays in its kind.
-    private func duplicatePaths(among files: [Candidate], skipped: inout [TidySkipped]) -> Set<String> {
+    /// Same-size files are hashed. The oldest copy stays with its kind; the rest are exact copies.
+    private func duplicatePaths(among files: [Candidate], skipped: inout [TidySkipped], meter: TidyHashMeter?) -> Set<String> {
         var bySize: [Int64: [Candidate]] = [:]
         for file in files {
             bySize[file.byteSize, default: []].append(file)
@@ -228,13 +255,17 @@ public struct TidyPlanner: Sendable {
             for file in group {
                 do {
                     let digest = try FileDigest.sha256(of: file.url)
+                    meter?.note()
                     byHash[digest, default: []].append(file)
                 } catch {
                     skipped.append(TidySkipped(name: file.name, path: file.path, reason: .unreadable))
                 }
             }
             for same in byHash.values where same.count > 1 {
-                let ordered = same.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                let ordered = same.sorted { lhs, rhs in
+                    if lhs.created != rhs.created { return lhs.created < rhs.created }
+                    return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+                }
                 for extra in ordered.dropFirst() {
                     extras.insert(extra.path)
                 }
@@ -244,8 +275,10 @@ public struct TidyPlanner: Sendable {
     }
 
     private func kind(of file: Candidate) -> FileKind {
-        let header = file.header(maxBytes: 32)
+        let header = file.header(maxBytes: 4096)
+        let trailer = KindClassifier.fileExtension(of: file.name) == "dmg" ? file.tail(maxBytes: 512) : nil
         let typeID = file.typeIdentifier
+        if let trailer, TidyContent.trailerIsDiskImage(trailer) { return .installer }
         return KindClassifier.kind(filename: file.name, typeIdentifier: typeID, header: header)
     }
 
@@ -265,11 +298,21 @@ private struct Candidate {
     var url: URL
     var byteSize: Int64
     var isDirectory: Bool
+    var created: Date
 
     func header(maxBytes: Int) -> Data? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         return try? handle.read(upToCount: maxBytes)
+    }
+
+    func tail(maxBytes: Int) -> Data? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        let length = (try? handle.seekToEnd()) ?? 0
+        let start = length > UInt64(maxBytes) ? length - UInt64(maxBytes) : 0
+        try? handle.seek(toOffset: start)
+        return try? handle.readToEnd()
     }
 
     var typeIdentifier: String? {
@@ -278,6 +321,18 @@ private struct Candidate {
         #else
         return nil
         #endif
+    }
+}
+
+public final class TidyHashMeter: @unchecked Sendable {
+    public private(set) var hashed = 0
+    public init() {}
+    public func note() { hashed += 1 }
+}
+
+enum TidyContent {
+    static func trailerIsDiskImage(_ data: Data) -> Bool {
+        data.range(of: Data("koly".utf8)) != nil
     }
 }
 
