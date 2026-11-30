@@ -57,13 +57,20 @@ final class PaletteTests: XCTestCase {
         }
     }
 
-    /// Captions only. Dark text.tertiary measures 4.46:1, so the floor here is 4.4 (flagged to Designer).
+    /// Captions only. DESIGN.md §3: text.tertiary stays at least 4.5:1 on every window, sidebar, card, hover and raised background.
     func testTertiaryTextContrast() throws {
         let palette = try Palette.bundled()
+        XCTAssertEqual(palette["text.tertiary"]?.light, RGBAColor(hex: "#6E685F"))
+        XCTAssertEqual(palette["text.tertiary"]?.dark, RGBAColor(hex: "#9B958C"))
+        let backgrounds = ["bg.window", "bg.sidebar", "bg.card", "bg.cardHover", "bg.raised"]
         for appearance in Appearance.allCases {
-            let bg = try XCTUnwrap(palette["bg.window"]?.color(for: appearance))
-            let fg = try XCTUnwrap(palette["text.tertiary"]?.color(for: appearance))
-            XCTAssertGreaterThanOrEqual(fg.contrastRatio(with: bg), 4.4)
+            for background in backgrounds {
+                let bg = try XCTUnwrap(palette[background]?.color(for: appearance))
+                let fg = try XCTUnwrap(palette["text.tertiary"]?.color(for: appearance))
+                let ratio = fg.contrastRatio(with: bg)
+                XCTAssertGreaterThanOrEqual(ratio, 4.5,
+                    "text.tertiary on \(background) (\(appearance)) is \(ratio):1")
+            }
         }
     }
 

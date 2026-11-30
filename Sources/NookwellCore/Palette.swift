@@ -76,10 +76,39 @@ public struct Palette: Sendable {
     public subscript(token: String) -> Pair? { tokens[token] }
 }
 
-/// File kinds that get their own colour (DESIGN.md §3). Classification comes in a later slice.
+/// File kinds that get their own colour (DESIGN.md §3).
 public enum FileKind: String, CaseIterable, Sendable {
     case image, video, audio, pdf, document, archive, installer, code, other
 
     public var fillToken: String { "kind.\(rawValue)" }
     public var inkToken: String { "kind.\(rawValue).ink" }
+
+    /// SF Symbol used on a card or folder tile. Screenshots share the image colour (DESIGN.md §3).
+    public var symbolName: String {
+        switch self {
+        case .image: return "photo"
+        case .video: return "film"
+        case .audio: return "waveform"
+        case .pdf: return "doc.richtext"
+        case .document: return "doc"
+        case .archive: return "archivebox"
+        case .installer: return "shippingbox"
+        case .code: return "chevron.left.forwardslash.chevron.right"
+        case .other: return "questionmark.square"
+        }
+    }
+
+    public var label: String {
+        switch self {
+        case .image: return "Image"
+        case .video: return "Video"
+        case .audio: return "Audio"
+        case .pdf: return "PDF"
+        case .document: return "Document"
+        case .archive: return "Archive"
+        case .installer: return "Installer"
+        case .code: return "Code"
+        case .other: return "Other"
+        }
+    }
 }
