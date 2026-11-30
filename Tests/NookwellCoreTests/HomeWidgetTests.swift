@@ -15,6 +15,11 @@ final class HomeWidgetTests: XCTestCase {
         XCTAssertFalse(editor.add(.pinned), "A pinned folder needs a chosen path")
         XCTAssertEqual(editor.board.widgets.count, 3)
         XCTAssertTrue(editor.add(.pinned, pinnedPath: "/Users/ada/Receipts", pinnedName: "Receipts"))
+        let receipts = editor.board.widgets.first { $0.pinnedName == "Receipts" }!
+        XCTAssertTrue(editor.retarget(receipts.id, path: "/Users/ada/Archive", name: "Archive"))
+        XCTAssertEqual(editor.board.widgets.first { $0.id == receipts.id }?.pinnedName, "Archive")
+        XCTAssertTrue(editor.undo())
+        XCTAssertEqual(editor.board.widgets.first { $0.id == receipts.id }?.pinnedPath, "/Users/ada/Receipts")
         XCTAssertTrue(editor.add(.recent))
         XCTAssertTrue(editor.add(.clock))
         XCTAssertTrue(editor.add(.workspaces))

@@ -576,6 +576,13 @@ public struct TemplatePreviewRow: Equatable, Sendable {
     public var struck: Bool
     public var added: Bool
     public var indent: Bool
+
+    public init(title: String, struck: Bool, added: Bool, indent: Bool) {
+        self.title = title
+        self.struck = struck
+        self.added = added
+        self.indent = indent
+    }
 }
 
 extension SidebarLayout {

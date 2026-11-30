@@ -93,12 +93,7 @@ final class HomeController {
         panel.message = "Choose another folder. The old one is left where it is."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let name = FileManager.default.displayName(atPath: url.path)
-        _ = change { board in
-            guard let index = board.widgets.firstIndex(where: { $0.id == id }) else { return false }
-            board.widgets[index].pinnedPath = url.path
-            board.widgets[index].pinnedName = name
-            return true
-        }
+        _ = change { $0.retarget(id, path: url.path, name: name) }
     }
 
     func remove(_ id: UUID) {
@@ -142,7 +137,7 @@ final class HomeController {
             guard let values = try? url.resourceValues(forKeys: keys),
                   let total = values.volumeTotalCapacity, total > 0,
                   let free = values.volumeAvailableCapacityForImportantUsage else { continue }
-            let identity = values.volumeURL?.path ?? url.path
+            let identity = Self.volumePath(of: url)
             guard seen.insert(identity).inserted else { continue }
             readings.append(StorageReading(
                 name: values.volumeName ?? url.lastPathComponent,
@@ -151,7 +146,7 @@ final class HomeController {
                 total: Int64(total)
             ))
         }
-        let startup = (try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeURLKey]).volumeURL?.path) ?? "/"
+        let startup = Self.volumePath(of: URL(fileURLWithPath: "/"))
         if let index = readings.firstIndex(where: { $0.path == startup || $0.path == "/" }) {
             let disk = readings.remove(at: index)
             readings.insert(disk, at: 0)
@@ -271,6 +266,14 @@ final class HomeController {
             guard !Task.isCancelled else { return }
             self.saveNow()
         }
+    }
+
+    /// `URLResourceValues` on this SDK has no `volumeURL` property. The resource key does.
+    private static func volumePath(of url: URL) -> String {
+        var value: AnyObject?
+        try? (url as NSURL).getResourceValue(&value, forKey: .volumeURLKey)
+        if let volume = value as? URL { return volume.path }
+        return url.path
     }
 
     private static func supportDirectory() -> URL? {

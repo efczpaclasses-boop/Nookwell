@@ -215,6 +215,16 @@ public struct HomeEditor: Equatable, Sendable {
         commit { $0.place(id, before: target) }
     }
 
+    @discardableResult
+    public mutating func retarget(_ id: UUID, path: String, name: String) -> Bool {
+        commit { board in
+            guard let index = board.widgets.firstIndex(where: { $0.id == id }) else { return false }
+            board.widgets[index].pinnedPath = path
+            board.widgets[index].pinnedName = name
+            return true
+        }
+    }
+
     public mutating func reset() {
         commit { board in
             board.reset()
