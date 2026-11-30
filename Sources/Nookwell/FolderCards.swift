@@ -63,6 +63,7 @@ struct FolderCard: View {
         .onHover { hovered = $0 }
         .gesture(TapGesture(count: 2).onEnded { session.open(item) })
         .simultaneousGesture(TapGesture().onEnded { session.selection = item.id })
+        .onDrag { NSItemProvider(object: folderURL as NSURL) }
         .contextMenu { itemMenu }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.name)
@@ -257,6 +258,7 @@ struct FileCard: View {
         .onHover { hovered = $0 }
         .gesture(TapGesture(count: 2).onEnded { session.open(item) })
         .simultaneousGesture(TapGesture().onEnded { session.selection = item.id })
+        .onDrag { NSItemProvider(object: fileURL as NSURL) }
         .contextMenu {
             Button("Open") { session.open(item) }
             Button("Show in Finder") { session.reveal(item) }
@@ -317,12 +319,16 @@ struct FileCard: View {
         HStack(alignment: .top, spacing: 6) {
             Text(FolderText.badgeLetters(filename: item.name))
                 .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(theme.color(kind.inkToken))
+                .foregroundStyle(theme.color("accent.onFill"))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
                 .frame(minWidth: 14, minHeight: 14)
                 .padding(.horizontal, 2)
                 .background(theme.color(kind.fillToken), in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                        .strokeBorder(theme.color(kind.inkToken), lineWidth: 1)
+                )
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
                     .font(.system(size: 13))

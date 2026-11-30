@@ -74,6 +74,21 @@ final class PaletteTests: XCTestCase {
         }
     }
 
+    /// Kind-badge letters use accent.onFill on the kind fill (DESIGN §4, D8).
+    /// Light stays at least 9.7:1 and dark at least 6.3:1. Rose quartz measures 9.75:1 and 6.32:1 with this formula, which is the §7d floor for the same pair.
+    func testBadgeTextContrastOnKindFills() throws {
+        let palette = try Palette.bundled()
+        let lightText = try XCTUnwrap(palette["accent.onFill"]?.light)
+        let darkText = try XCTUnwrap(palette["accent.onFill"]?.dark)
+        for kind in FileKind.allCases {
+            let fill = try XCTUnwrap(palette[kind.fillToken])
+            let light = lightText.contrastRatio(with: fill.light)
+            let dark = darkText.contrastRatio(with: fill.dark)
+            XCTAssertGreaterThanOrEqual(light, 9.7, "\(kind) badge light is \(light):1")
+            XCTAssertGreaterThanOrEqual(dark, 6.3, "\(kind) badge dark is \(dark):1")
+        }
+    }
+
     /// Labels on pastel fills use the dark text colour; glyphs use the kind ink (non-text minimum 3:1).
     func testLabelsAndGlyphsOnKindFills() throws {
         let palette = try Palette.bundled()
