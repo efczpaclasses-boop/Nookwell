@@ -44,8 +44,10 @@ public enum KindClassifier {
     ]
 
     /// `typeIdentifier` is a UTType identifier from the file, when macOS has one.
-    /// Generic identifiers such as `public.data` fall through to the extension.
-    public static func kind(filename: String, typeIdentifier: String? = nil) -> FileKind {
+    /// Generic identifiers such as `public.data` fall through to the header, then the extension.
+    /// `header` is the first few bytes of the file. A recognised header wins over the extension,
+    /// except a zip header keeps a document or code extension (a .docx is a zip).
+    public static func kind(filename: String, typeIdentifier: String? = nil, header: Data? = nil) -> FileKind {
         let ext = fileExtension(of: filename)
         if installerExtensions.contains(ext) { return .installer }
         let specific = typeIdentifier.flatMap { genericTypeIDs.contains($0) ? nil : $0 }
@@ -53,7 +55,62 @@ public enum KindClassifier {
         if let specific, let fromID = kind(fromSpecificIdentifier: specific, ext: ext) {
             return fromID
         }
+        if let header, let sniffed = kind(fromHeader: header, ext: ext) {
+            return sniffed
+        }
         return kind(fromExtension: ext)
+    }
+
+    /// Cheap content check. Returns nil when the bytes are not a type we recognise.
+    static func kind(fromHeader header: Data, ext: String) -> FileKind? {
+        guard let sniffed = sniff(header) else { return nil }
+        if sniffed == .archive, documentExtensions.contains(ext) || codeExtensions.contains(ext) {
+            return codeExtensions.contains(ext) ? .code : .document
+        }
+        return sniffed
+    }
+
+    private static func sniff(_ data: Data) -> FileKind? {
+        if hasPrefix(data, [0x25, 0x50, 0x44, 0x46]) { return .pdf }
+        if hasPrefix(data, [0x89, 0x50, 0x4E, 0x47]) { return .image }
+        if hasPrefix(data, [0xFF, 0xD8, 0xFF]) { return .image }
+        if hasPrefix(data, Array("GIF8".utf8)) { return .image }
+        if hasPrefix(data, Array("fLaC".utf8)) { return .audio }
+        if hasPrefix(data, Array("ID3".utf8)) { return .audio }
+        if data.count >= 2, data[0] == 0xFF, data[1] == 0xFB || data[1] == 0xF3 || data[1] == 0xF2 || data[1] == 0xFA {
+            return .audio
+        }
+        if hasPrefix(data, [0xD0, 0xCF, 0x11, 0xE0]) { return .document }
+        if hasPrefix(data, Array("xar!".utf8)) { return .installer }
+        if hasPrefix(data, [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]) { return .archive }
+        if hasPrefix(data, Array("Rar!".utf8)) { return .archive }
+        if hasPrefix(data, [0x1F, 0x8B]) { return .archive }
+        if hasPrefix(data, [0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00]) { return .archive }
+        if hasPrefix(data, Array("BZh".utf8)) { return .archive }
+        if hasPrefix(data, [0x50, 0x4B, 0x03, 0x04]) || hasPrefix(data, [0x50, 0x4B, 0x05, 0x06])
+            || hasPrefix(data, [0x50, 0x4B, 0x07, 0x08]) {
+            return .archive
+        }
+        if data.count >= 12, hasPrefix(data, Array("RIFF".utf8)) {
+            let mark = data.subdata(in: 8..<12)
+            if mark.elementsEqual(Array("WEBP".utf8)) { return .image }
+            if mark.elementsEqual(Array("WAVE".utf8)) { return .audio }
+        }
+        if data.count >= 12, hasPrefix(data, Array("FORM".utf8)) {
+            let mark = data.subdata(in: 8..<12)
+            if mark.elementsEqual(Array("AIFF".utf8)) || mark.elementsEqual(Array("AIFC".utf8)) { return .audio }
+        }
+        if data.count >= 12, data.subdata(in: 4..<8).elementsEqual(Array("ftyp".utf8)) {
+            let brand = data.subdata(in: 8..<12)
+            if brand.elementsEqual(Array("M4A ".utf8)) || brand.elementsEqual(Array("M4B ".utf8)) { return .audio }
+            return .video
+        }
+        return nil
+    }
+
+    private static func hasPrefix(_ data: Data, _ bytes: [UInt8]) -> Bool {
+        guard data.count >= bytes.count else { return false }
+        return data.prefix(bytes.count).elementsEqual(bytes)
     }
 
     static func fileExtension(of filename: String) -> String {
