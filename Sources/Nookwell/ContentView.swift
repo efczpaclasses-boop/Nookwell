@@ -6,25 +6,32 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     var session: BrowserSession
     var sidebar: SidebarController
+    var home: HomeController
 
     private var showsPage: Bool { sidebar.selectedID == sidebar.editor.layout.page.id }
+    private var showsHome: Bool { sidebar.selectedID == sidebar.editor.layout.home.id }
 
     var body: some View {
         NavigationSplitView {
             SidebarColumn(session: session, sidebar: sidebar)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 224, max: 300)
         } detail: {
-            if showsPage {
+            if showsHome {
+                HomeScreen(session: session, sidebar: sidebar, home: home)
+            } else if showsPage {
                 EverydayPage()
             } else {
                 FolderBrowserView(
                     session: session,
-                    opensOnReturn: !sidebar.isEditing && sidebar.renameID == nil
+                    opensOnReturn: !sidebar.isEditing && sidebar.renameID == nil && !home.isEditing
                 )
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { sidebar.saveNow() }
+            if phase != .active {
+                sidebar.saveNow()
+                home.saveNow()
+            }
         }
     }
 }

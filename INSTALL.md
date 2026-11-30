@@ -37,7 +37,7 @@ Another way: try to open the app once, then go to **System Settings › Privacy 
 
 ## What this build can do
 
-This build lets you browse folders as cards. Home opens your home folder, and the sidebar can also pin Desktop, Documents, Downloads, Applications and any folder you add. Double-click a folder to open it, or a file to open it in its usual app.
+This build opens on Home. Home shows storage, new files in Downloads, and a folder you can pin. You can add, remove and rearrange those widgets. The sidebar can also pin Desktop, Documents, Downloads, Applications and any folder you add. Double-click a folder to open it, or a file to open it in its usual app.
 
 You can customise the sidebar: add, rename, reorder and remove shortcuts, or apply a template. Those changes are saved for Nookwell only. They do not rename, move or delete anything on disk.
 

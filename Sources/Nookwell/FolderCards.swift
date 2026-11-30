@@ -61,9 +61,12 @@ struct FolderCard: View {
         )
         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .onHover { hovered = $0 }
-        .gesture(TapGesture(count: 2).onEnded { session.open(item) })
-        .simultaneousGesture(TapGesture().onEnded { session.selection = item.id })
-        .onDrag { NSItemProvider(object: folderURL as NSURL) }
+        .overlay {
+            CopyOnlyFileDrag(url: folderURL) { clicks in
+                if clicks >= 2 { session.open(item) }
+                else { session.selection = item.id }
+            }
+        }
         .contextMenu { itemMenu }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.name)
@@ -256,9 +259,12 @@ struct FileCard: View {
         )
         .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .onHover { hovered = $0 }
-        .gesture(TapGesture(count: 2).onEnded { session.open(item) })
-        .simultaneousGesture(TapGesture().onEnded { session.selection = item.id })
-        .onDrag { NSItemProvider(object: fileURL as NSURL) }
+        .overlay {
+            CopyOnlyFileDrag(url: fileURL) { clicks in
+                if clicks >= 2 { session.open(item) }
+                else { session.selection = item.id }
+            }
+        }
         .contextMenu {
             Button("Open") { session.open(item) }
             Button("Show in Finder") { session.reveal(item) }

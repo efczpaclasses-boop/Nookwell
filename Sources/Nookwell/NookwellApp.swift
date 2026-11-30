@@ -9,10 +9,11 @@ struct NookwellApp: App {
     private let theme = Theme.load()
     @State private var session = BrowserSession()
     @State private var sidebar = SidebarController()
+    @State private var home = HomeController()
 
     var body: some Scene {
         Window("Nookwell", id: "main") {
-            ContentView(session: session, sidebar: sidebar)
+            ContentView(session: session, sidebar: sidebar, home: home)
                 .environment(\.theme, theme)
                 .frame(minWidth: 900, minHeight: 580)
         }
@@ -34,12 +35,16 @@ struct NookwellApp: App {
                     .disabled(!session.isShowingFolder)
             }
             CommandGroup(replacing: .undoRedo) {
-                Button("Undo") { sidebar.undo() }
-                    .keyboardShortcut("z", modifiers: .command)
-                    .disabled(!sidebar.editor.canUndo)
-                Button("Redo") { sidebar.redo() }
-                    .keyboardShortcut("z", modifiers: [.command, .shift])
-                    .disabled(!sidebar.editor.canRedo)
+                Button("Undo") {
+                    if home.editor.canUndo { home.undo() } else { sidebar.undo() }
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!home.editor.canUndo && !sidebar.editor.canUndo)
+                Button("Redo") {
+                    if home.editor.canRedo { home.redo() } else { sidebar.redo() }
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!home.editor.canRedo && !sidebar.editor.canRedo)
             }
             CommandGroup(after: .sidebar) {
                 Button(sidebar.isEditing ? "Done" : "Customise Sidebar…") { sidebar.toggleEditing() }
@@ -52,6 +57,12 @@ struct NookwellApp: App {
                 Button("Move Down") { sidebar.moveSelection(direction: 1) }
                     .keyboardShortcut(.downArrow, modifiers: [.command, .option])
                     .disabled(!sidebar.isEditing)
+                Button("Move Widget Left") { home.moveSelection(direction: -1) }
+                    .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                    .disabled(!home.isEditing || home.selectedID == nil)
+                Button("Move Widget Right") { home.moveSelection(direction: 1) }
+                    .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                    .disabled(!home.isEditing || home.selectedID == nil)
             }
             CommandGroup(after: .toolbar) {
                 Button("Smaller Cards") { session.shrinkCards() }
