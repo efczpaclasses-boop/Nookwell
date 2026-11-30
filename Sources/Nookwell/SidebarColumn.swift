@@ -459,8 +459,7 @@ struct SidebarColumn: View {
         }
         switch shortcut.role {
         case .home:
-            session.isShowingFolder = true
-            session.show(sidebar.homeURL)
+            session.isShowingFolder = false
         case .page:
             session.isShowingFolder = false
         case .shortcut:
@@ -483,9 +482,6 @@ struct SidebarColumn: View {
 
     private func watchVolumes() async {
         sidebar.refreshFacts()
-        if session.phase == .loading {
-            session.show(sidebar.homeURL)
-        }
         let center = NSWorkspace.shared.notificationCenter
         let names = [
             NSWorkspace.didMountNotification,
@@ -518,13 +514,10 @@ private struct TemplatePickerSheet: View {
                     .frame(width: 200)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 12) {
-                        mini("Now", layout: sidebar.editor.layout, highlight: [])
-                        mini("After", layout: outcome.layout, highlight: outcome.change.added)
+                        mini("Now", rows: nowRows(sidebar.editor.layout))
+                        mini("After", rows: outcome.layout.afterRows(comparedWith: sidebar.editor.layout))
                     }
-                    Text(outcome.change.summary)
-                        .font(.system(size: 11))
-                        .foregroundStyle(theme.color("text.secondary"))
-                        .fixedSize(horizontal: false, vertical: true)
+                    changeSummary(outcome.change)
                     Toggle("Keep my own sections", isOn: $sidebar.keepOwnSections)
                         .font(.system(size: 13))
                         .toggleStyle(.checkbox)
@@ -590,28 +583,61 @@ private struct TemplatePickerSheet: View {
         }
     }
 
-    private func mini(_ heading: String, layout: SidebarLayout, highlight: [String]) -> some View {
+    private func changeSummary(_ change: TemplateChange) -> some View {
+        let kept = change.added.map { "+ \($0)" } + change.removed.map { "− \($0)" }
+            + (change.kept.isEmpty ? [] : ["Kept: " + change.kept.joined(separator: ", ")])
+        return VStack(alignment: .leading, spacing: 2) {
+            if !kept.isEmpty {
+                Text(kept.joined(separator: " · "))
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.color("text.secondary"))
+            }
+            if !change.skipped.isEmpty {
+                Text("Skipped: " + change.skipped.joined(separator: ", "))
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.color("warning.ink"))
+            }
+            if kept.isEmpty && change.skipped.isEmpty {
+                Text("No change")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.color("text.secondary"))
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func nowRows(_ layout: SidebarLayout) -> [TemplatePreviewRow] {
+        var rows = [
+            TemplatePreviewRow(title: layout.home.label, struck: false, added: false, indent: false),
+            TemplatePreviewRow(title: layout.page.label, struck: false, added: false, indent: false)
+        ]
+        for section in layout.sections {
+            rows.append(TemplatePreviewRow(title: section.name, struck: false, added: false, indent: false))
+            for item in section.items.prefix(4) {
+                rows.append(TemplatePreviewRow(title: item.label, struck: false, added: false, indent: true))
+            }
+        }
+        return rows
+    }
+
+    private func mini(_ heading: String, rows: [TemplatePreviewRow]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(heading)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(theme.color("text.tertiary"))
             VStack(alignment: .leading, spacing: 2) {
-                Text(layout.home.label).font(.system(size: 11))
-                Text(layout.page.label).font(.system(size: 11))
-                ForEach(layout.sections) { section in
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     HStack(spacing: 4) {
-                        if highlight.contains(where: { $0.hasPrefix(section.name) }) {
+                        if row.added {
                             Circle().fill(theme.color("success.fill"))
                                 .overlay(Circle().strokeBorder(theme.color("success.ink"), lineWidth: 1))
                                 .frame(width: 6, height: 6)
                         }
-                        Text(section.name).font(.system(size: 11, weight: .semibold))
-                    }
-                    ForEach(section.items.prefix(4)) { item in
-                        Text(item.label)
-                            .font(.system(size: 11))
-                            .foregroundStyle(theme.color("text.secondary"))
-                            .padding(.leading, 8)
+                        Text(row.title)
+                            .font(.system(size: row.indent ? 11 : 11, weight: row.indent ? .regular : .semibold))
+                            .strikethrough(row.struck)
+                            .foregroundStyle(theme.color(row.struck ? "text.tertiary" : (row.indent ? "text.secondary" : "text.primary")))
+                            .padding(.leading, row.indent ? 8 : 0)
                     }
                 }
             }

@@ -372,9 +372,8 @@ public struct SidebarLayout: Codable, Equatable, Sendable {
     private static func assignLabel(_ row: inout SidebarShortcut, _ raw: String) -> RenameOutcome {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            let changed = row.customLabel != nil
-            row.customLabel = nil
-            return changed ? .updated : .reverted
+            // Keep the label that was already showing. Use Original Name is what clears it.
+            return .reverted
         }
         guard trimmed.count <= 40 else { return .rejected }
         guard trimmed != row.label else { return .reverted }
@@ -542,6 +541,44 @@ extension SidebarLayout {
         return (layout, TemplateChange(added: added, removed: removed, kept: kept, skipped: skipped))
     }
 
+    /// Rows for the After column. Removed sections and shortcuts are included so they can be struck through.
+    public func afterRows(comparedWith current: SidebarLayout) -> [TemplatePreviewRow] {
+        var rows: [TemplatePreviewRow] = [
+            TemplatePreviewRow(title: home.label, struck: false, added: false, indent: false),
+            TemplatePreviewRow(title: page.label, struck: false, added: false, indent: false)
+        ]
+        let currentKeys = Set(current.sections.map(\.key))
+        let proposedKeys = Set(sections.map(\.key))
+        for section in sections {
+            let added = !currentKeys.contains(section.key)
+            rows.append(TemplatePreviewRow(title: section.name, struck: false, added: added, indent: false))
+            let oldItems = current.sections.first { $0.key == section.key }?.items ?? []
+            let newPaths = Set(section.items.compactMap(\.path))
+            for item in section.items {
+                rows.append(TemplatePreviewRow(title: item.label, struck: false, added: added, indent: true))
+            }
+            for item in oldItems where item.path == nil || !newPaths.contains(item.path ?? "") {
+                rows.append(TemplatePreviewRow(title: item.label, struck: true, added: false, indent: true))
+            }
+        }
+        for section in current.sections where !proposedKeys.contains(section.key) {
+            rows.append(TemplatePreviewRow(title: section.name, struck: true, added: false, indent: false))
+            for item in section.items {
+                rows.append(TemplatePreviewRow(title: item.label, struck: true, added: false, indent: true))
+            }
+        }
+        return rows
+    }
+}
+
+public struct TemplatePreviewRow: Equatable, Sendable {
+    public var title: String
+    public var struck: Bool
+    public var added: Bool
+    public var indent: Bool
+}
+
+extension SidebarLayout {
     private func templateSections(_ template: SidebarTemplate, places: PlaceSet) -> [SidebarSection] {
         switch template {
         case .standard:
