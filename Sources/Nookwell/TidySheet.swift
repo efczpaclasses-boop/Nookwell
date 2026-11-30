@@ -52,7 +52,7 @@ struct TidySheet: View {
         }
     }
 
-    private var includedMoves: [TidyPlannedMove] { plan.moves.filter(\.included) }
+    private var includedMoves: [TidyPlannedMove] { plan.moves.filter { $0.included } }
 
     private var confirmTitle: String {
         "Move \(includedMoves.count) files into \(Set(includedMoves.map(\.destinationFolder)).count) folders inside Downloads?"

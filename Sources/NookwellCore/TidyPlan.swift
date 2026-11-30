@@ -79,6 +79,18 @@ public struct TidyPlannedMove: Equatable, Sendable, Identifiable {
     public var id: String { sourcePath }
 
     public var reason: String?
+
+    public init(name: String, sourcePath: String, compartment: TidyCompartment, byteSize: Int64, isDirectory: Bool, destinationFolder: String, included: Bool, proposedRelativePath: String, reason: String?) {
+        self.name = name
+        self.sourcePath = sourcePath
+        self.compartment = compartment
+        self.byteSize = byteSize
+        self.isDirectory = isDirectory
+        self.destinationFolder = destinationFolder
+        self.included = included
+        self.proposedRelativePath = proposedRelativePath
+        self.reason = reason
+    }
 }
 
 public struct TidyCompartmentCount: Equatable, Sendable {
@@ -95,6 +107,14 @@ public struct TidyPlan: Equatable, Sendable {
     public var counts: [TidyCompartmentCount]
     /// Folders emptied by an approved merge. Removed only when empty, and recreated on undo.
     public var removals: [String]
+
+    public init(root: String, moves: [TidyPlannedMove], skipped: [TidySkipped], counts: [TidyCompartmentCount], removals: [String]) {
+        self.root = root
+        self.moves = moves
+        self.skipped = skipped
+        self.counts = counts
+        self.removals = removals
+    }
 
     public var fileCount: Int { moves.reduce(0) { $0 + ($1.isDirectory ? 0 : 1) } }
 }
