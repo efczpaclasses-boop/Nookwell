@@ -5,7 +5,7 @@ public enum Appearance: String, CaseIterable, Sendable {
     case dark
 }
 
-/// The app's colour tokens (DESIGN.md §3, pastel Option B), loaded from Palette.json.
+/// The app's colour tokens (DESIGN.md §3b, jewel glass), loaded from Palette.json.
 /// Hex values live only in Palette.json, never in Swift code.
 public struct Palette: Sendable {
     public struct Pair: Equatable, Sendable {
@@ -32,8 +32,12 @@ public struct Palette: Sendable {
         "text.primary", "text.secondary", "text.tertiary",
         "accent.fill", "accent.ink", "accent.onFill", "selection",
         "success.fill", "success.ink", "warning.ink",
-        "folder.plain", "folder.plain.ink"
-    ] + FileKind.allCases.flatMap { [$0.fillToken, $0.inkToken] }
+        "glass.window", "glass.sidebar",
+        "sheen.strong", "sheen.soft", "sheen.edge", "sheen.clear",
+        "pill.fill", "pill.text",
+        "kind.screenshot", "kind.screenshot.on", "kind.screenshot.ink"
+    ] + FolderSlots.tokens.flatMap { [$0, $0 + ".on", $0 + ".card", $0 + ".fold"] }
+        + FileKind.allCases.flatMap { [$0.fillToken, $0.onToken, $0.inkToken] }
 
     public init(name: String, tokens: [String: Pair]) {
         self.name = name
@@ -81,9 +85,10 @@ public enum FileKind: String, CaseIterable, Sendable {
     case image, video, audio, pdf, document, archive, installer, code, other
 
     public var fillToken: String { "kind.\(rawValue)" }
+    public var onToken: String { "kind.\(rawValue).on" }
     public var inkToken: String { "kind.\(rawValue).ink" }
 
-    /// SF Symbol used on a card or folder tile. Screenshots share the image colour (DESIGN.md §3).
+    /// SF Symbol used on a card. A screenshot file is still an image here; the paint layer picks its colour.
     public var symbolName: String {
         switch self {
         case .image: return "photo"

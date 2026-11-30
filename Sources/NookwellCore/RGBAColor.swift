@@ -41,6 +41,25 @@ public struct RGBAColor: Equatable, Sendable {
         return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
     }
 
+    /// CIE LCh chroma. A neutral grey is near 0. Folder jewels stay well above that.
+    public var lchChroma: Double {
+        func linear(_ c: Double) -> Double {
+            c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        let r = linear(red), g = linear(green), b = linear(blue)
+        let x = (r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047
+        let y = r * 0.2126729 + g * 0.7151522 + b * 0.0721750
+        let z = (r * 0.0193339 + g * 0.1191920 + b * 0.9503041) / 1.08883
+        func pivot(_ t: Double) -> Double {
+            let delta = 6.0 / 29.0
+            return t > delta * delta * delta ? pow(t, 1.0 / 3.0) : t / (3 * delta * delta) + 4.0 / 29.0
+        }
+        let fx = pivot(x), fy = pivot(y), fz = pivot(z)
+        let a = 500 * (fx - fy)
+        let bb = 200 * (fy - fz)
+        return (a * a + bb * bb).squareRoot()
+    }
+
     /// WCAG contrast ratio between two opaque colours, from 1 (same) to 21 (black on white).
     public func contrastRatio(with other: RGBAColor) -> Double {
         let a = relativeLuminance

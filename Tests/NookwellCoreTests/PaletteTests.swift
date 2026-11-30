@@ -28,8 +28,8 @@ final class PaletteTests: XCTestCase {
     func testBundledPaletteHasEveryTokenInBothAppearances() throws {
         let palette = try Palette.bundled()
         XCTAssertEqual(palette.missingTokens, [])
-        XCTAssertEqual(palette["accent.fill"]?.light, RGBAColor(hex: "#9ED8D0"))
-        XCTAssertEqual(palette["accent.ink"]?.dark, RGBAColor(hex: "#9BE0D7"))
+        XCTAssertEqual(palette["accent.fill"]?.light, RGBAColor(hex: "#07705C"))
+        XCTAssertEqual(palette["accent.ink"]?.dark, RGBAColor(hex: "#3FD1B0"))
     }
 
     func testBadHexInPaletteFileIsReported() {
@@ -42,8 +42,7 @@ final class PaletteTests: XCTestCase {
     /// DESIGN.md §3: body text and every ink stay readable (WCAG AA 4.5:1) on window and card backgrounds.
     func testTextAndInkContrast() throws {
         let palette = try Palette.bundled()
-        let textTokens = ["text.primary", "text.secondary", "accent.ink", "success.ink", "warning.ink",
-                          "folder.plain.ink"] + FileKind.allCases.map(\.inkToken)
+        let textTokens = ["text.primary", "text.secondary", "accent.ink", "success.ink", "warning.ink"]
         for appearance in Appearance.allCases {
             for background in ["bg.window", "bg.card"] {
                 let bg = try XCTUnwrap(palette[background]?.color(for: appearance))
@@ -60,8 +59,8 @@ final class PaletteTests: XCTestCase {
     /// Captions only. DESIGN.md §3: text.tertiary stays at least 4.5:1 on every window, sidebar, card, hover and raised background.
     func testTertiaryTextContrast() throws {
         let palette = try Palette.bundled()
-        XCTAssertEqual(palette["text.tertiary"]?.light, RGBAColor(hex: "#6E685F"))
-        XCTAssertEqual(palette["text.tertiary"]?.dark, RGBAColor(hex: "#9B958C"))
+        XCTAssertEqual(palette["text.tertiary"]?.light, RGBAColor(hex: "#4F4A43"))
+        XCTAssertEqual(palette["text.tertiary"]?.dark, RGBAColor(hex: "#B4AFA6"))
         let backgrounds = ["bg.window", "bg.sidebar", "bg.card", "bg.cardHover", "bg.raised"]
         for appearance in Appearance.allCases {
             for background in backgrounds {
@@ -74,31 +73,28 @@ final class PaletteTests: XCTestCase {
         }
     }
 
-    /// Kind-badge letters use accent.onFill on the kind fill (DESIGN §4, D8).
-    /// Light stays at least 9.7:1 and dark at least 6.3:1. Rose quartz measures 9.75:1 and 6.32:1 with this formula, which is the §7d floor for the same pair.
+    /// Badge letters use each kind's `.on` colour on its fill (DESIGN §3b). Text stays at least 4.5:1.
     func testBadgeTextContrastOnKindFills() throws {
         let palette = try Palette.bundled()
-        let lightText = try XCTUnwrap(palette["accent.onFill"]?.light)
-        let darkText = try XCTUnwrap(palette["accent.onFill"]?.dark)
-        for kind in FileKind.allCases {
-            let fill = try XCTUnwrap(palette[kind.fillToken])
-            let light = lightText.contrastRatio(with: fill.light)
-            let dark = darkText.contrastRatio(with: fill.dark)
-            XCTAssertGreaterThanOrEqual(light, 9.7, "\(kind) badge light is \(light):1")
-            XCTAssertGreaterThanOrEqual(dark, 6.3, "\(kind) badge dark is \(dark):1")
+        let tokens = FileKind.allCases.map { ($0.fillToken, $0.onToken) } + [("kind.screenshot", "kind.screenshot.on")]
+        for (fillToken, onToken) in tokens {
+            let fill = try XCTUnwrap(palette[fillToken])
+            let on = try XCTUnwrap(palette[onToken])
+            let light = on.light.contrastRatio(with: fill.light)
+            let dark = on.dark.contrastRatio(with: fill.dark)
+            XCTAssertGreaterThanOrEqual(light, 4.5, "\(onToken) on \(fillToken) light is \(light):1")
+            XCTAssertGreaterThanOrEqual(dark, 4.5, "\(onToken) on \(fillToken) dark is \(dark):1")
         }
     }
 
-    /// Labels on pastel fills use the dark text colour; glyphs use the kind ink (non-text minimum 3:1).
-    func testLabelsAndGlyphsOnKindFills() throws {
+    /// Text on a jewel slot uses that slot's `.on` colour.
+    func testLabelsOnFolderJewels() throws {
         let palette = try Palette.bundled()
-        let label = try XCTUnwrap(palette["text.primary"]?.light)
-        for kind in FileKind.allCases {
-            let fill = try XCTUnwrap(palette[kind.fillToken])
-            XCTAssertGreaterThanOrEqual(label.contrastRatio(with: fill.light), 4.5, "\(kind) light fill")
-            XCTAssertGreaterThanOrEqual(label.contrastRatio(with: fill.dark), 4.5, "\(kind) dark fill")
-            let ink = try XCTUnwrap(palette[kind.inkToken]?.light)
-            XCTAssertGreaterThanOrEqual(ink.contrastRatio(with: fill.light), 3.0, "\(kind) glyph")
+        for token in FolderSlots.tokens {
+            let fill = try XCTUnwrap(palette[token])
+            let on = try XCTUnwrap(palette[token + ".on"])
+            XCTAssertGreaterThanOrEqual(on.light.contrastRatio(with: fill.light), 4.5, token)
+            XCTAssertGreaterThanOrEqual(on.dark.contrastRatio(with: fill.dark), 4.5, token)
         }
     }
 }

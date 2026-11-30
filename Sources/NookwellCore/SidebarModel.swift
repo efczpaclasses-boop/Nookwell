@@ -491,11 +491,11 @@ public enum SidebarTemplate: String, CaseIterable, Codable, Sendable {
 
     public var colourToken: String {
         switch self {
-        case .standard: return "folder.plain"
-        case .student: return "kind.audio"
-        case .creator: return "kind.video"
-        case .developer: return "kind.document"
-        case .minimal: return "kind.other"
+        case .standard: return "folder.tint.jade"
+        case .student: return "folder.tint.lapis"
+        case .creator: return "folder.tint.ruby"
+        case .developer: return "kind.code"
+        case .minimal: return "folder.tint.topaz"
         }
     }
 

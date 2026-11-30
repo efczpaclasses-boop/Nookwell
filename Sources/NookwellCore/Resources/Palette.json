@@ -1,155 +1,94 @@
 {
-  "name": "Nookwell pastel",
-  "source": "DESIGN.md section 3, Option B (locked 30 Nov 2026)",
-  "note": "selection uses 8-digit hex: last two digits are opacity (35% light, 22% dark).",
+  "name": "Nookwell jewel",
+  "source": "DESIGN.md section 3b, jewel glass, locked 30 Nov 2026 12:30",
+  "note": "8-digit hex is RRGGBBAA. Glass tints, the widget wash and the count pill use alpha. Folder slots are never grey.",
   "tokens": {
-    "bg.window": {
-      "light": "#F7F6F3",
-      "dark": "#171A1C"
-    },
-    "bg.sidebar": {
-      "light": "#EFEDE8",
-      "dark": "#1D2124"
-    },
-    "bg.card": {
-      "light": "#FFFFFF",
-      "dark": "#23282B"
-    },
-    "bg.cardHover": {
-      "light": "#F2F0EB",
-      "dark": "#2A3034"
-    },
-    "bg.raised": {
-      "light": "#FFFFFF",
-      "dark": "#262B2F"
-    },
-    "stroke.hairline": {
-      "light": "#DEDAD2",
-      "dark": "#343B40"
-    },
-    "fill.track": {
-      "light": "#E4E0D8",
-      "dark": "#30363A"
-    },
-    "text.primary": {
-      "light": "#1E1C19",
-      "dark": "#ECEAE5"
-    },
-    "text.secondary": {
-      "light": "#5F5A52",
-      "dark": "#A9A59D"
-    },
-    "text.tertiary": {
-      "light": "#6E685F",
-      "dark": "#9B958C"
-    },
-    "accent.fill": {
-      "light": "#9ED8D0",
-      "dark": "#7CC7BE"
-    },
-    "accent.ink": {
-      "light": "#0E6B66",
-      "dark": "#9BE0D7"
-    },
-    "accent.onFill": {
-      "light": "#1E1C19",
-      "dark": "#0B1F1E"
-    },
-    "selection": {
-      "light": "#9ED8D059",
-      "dark": "#7CC7BE38"
-    },
-    "success.fill": {
-      "light": "#B7DEC3",
-      "dark": "#8CC29E"
-    },
-    "success.ink": {
-      "light": "#2E6B45",
-      "dark": "#9FD6B1"
-    },
-    "warning.ink": {
-      "light": "#7A5A12",
-      "dark": "#EED38F"
-    },
-    "folder.plain": {
-      "light": "#B3D3C9",
-      "dark": "#87AFA4"
-    },
-    "folder.plain.ink": {
-      "light": "#2F6658",
-      "dark": "#B5D8CD"
-    },
-    "kind.image": {
-      "light": "#B5D6A7",
-      "dark": "#8DB37F"
-    },
-    "kind.image.ink": {
-      "light": "#3F6B33",
-      "dark": "#B9DDA9"
-    },
-    "kind.video": {
-      "light": "#F4BFA8",
-      "dark": "#D9997F"
-    },
-    "kind.video.ink": {
-      "light": "#94462B",
-      "dark": "#F5C6B2"
-    },
-    "kind.audio": {
-      "light": "#EED89A",
-      "dark": "#CDB46E"
-    },
-    "kind.audio.ink": {
-      "light": "#755A10",
-      "dark": "#F0DC9E"
-    },
-    "kind.pdf": {
-      "light": "#E5B8CB",
-      "dark": "#C48EA6"
-    },
-    "kind.pdf.ink": {
-      "light": "#8A3159",
-      "dark": "#EDC3D5"
-    },
-    "kind.document": {
-      "light": "#B3C9E0",
-      "dark": "#8DA8C6"
-    },
-    "kind.document.ink": {
-      "light": "#34587F",
-      "dark": "#BCD1E8"
-    },
-    "kind.archive": {
-      "light": "#DBC3AA",
-      "dark": "#B89E82"
-    },
-    "kind.archive.ink": {
-      "light": "#765236",
-      "dark": "#E2CDB7"
-    },
-    "kind.installer": {
-      "light": "#D6C6C9",
-      "dark": "#AE9A9E"
-    },
-    "kind.installer.ink": {
-      "light": "#664E54",
-      "dark": "#DCCBCE"
-    },
-    "kind.code": {
-      "light": "#D3D99F",
-      "dark": "#AFB676"
-    },
-    "kind.code.ink": {
-      "light": "#59651C",
-      "dark": "#DAE0A8"
-    },
-    "kind.other": {
-      "light": "#DDD5C8",
-      "dark": "#B2A99B"
-    },
-    "kind.other.ink": {
-      "light": "#645C50",
-      "dark": "#DCD3C5"
-    }
+    "bg.window": { "light": "#F7F6F3", "dark": "#14161A" },
+    "bg.sidebar": { "light": "#EFEDE8", "dark": "#1D2124" },
+    "bg.card": { "light": "#FFFFFF", "dark": "#23282B" },
+    "bg.cardHover": { "light": "#F2F0EB", "dark": "#2A3034" },
+    "bg.raised": { "light": "#FFFFFF", "dark": "#262B2F" },
+    "stroke.hairline": { "light": "#DEDAD2", "dark": "#343B40" },
+    "fill.track": { "light": "#E4E0D8", "dark": "#30363A" },
+    "glass.window": { "light": "#F7F6F3B8", "dark": "#14161AA8" },
+    "glass.sidebar": { "light": "#EFEDE8CC", "dark": "#1D2124C2" },
+    "text.primary": { "light": "#1E1C19", "dark": "#ECEAE5" },
+    "text.secondary": { "light": "#4A463F", "dark": "#C9C5BD" },
+    "text.tertiary": { "light": "#4F4A43", "dark": "#B4AFA6" },
+    "accent.fill": { "light": "#07705C", "dark": "#12A386" },
+    "accent.ink": { "light": "#085A4A", "dark": "#3FD1B0" },
+    "accent.onFill": { "light": "#FFFFFF", "dark": "#14110D" },
+    "selection": { "light": "#07705C", "dark": "#12A386" },
+    "success.fill": { "light": "#B7DEC3", "dark": "#8CC29E" },
+    "success.ink": { "light": "#2E6B45", "dark": "#9FD6B1" },
+    "warning.ink": { "light": "#7A5A12", "dark": "#EED38F" },
+    "sheen.strong": { "light": "#FFFFFF4D", "dark": "#FFFFFF4D" },
+    "sheen.soft": { "light": "#FFFFFF1F", "dark": "#FFFFFF1F" },
+    "sheen.edge": { "light": "#FFFFFF38", "dark": "#FFFFFF38" },
+    "sheen.clear": { "light": "#FFFFFF00", "dark": "#FFFFFF00" },
+    "pill.fill": { "light": "#0E0C0AB8", "dark": "#0E0C0AB8" },
+    "pill.text": { "light": "#FFFFFF", "dark": "#FFFFFF" },
+    "folder.tint.jade": { "light": "#07705C", "dark": "#12A386" },
+    "folder.tint.jade.on": { "light": "#FFFFFF", "dark": "#14110D" },
+    "folder.tint.jade.card": { "light": "#07705CF0", "dark": "#12A386F0" },
+    "folder.tint.jade.fold": { "light": "#055142", "dark": "#0D7560" },
+    "folder.tint.aquamarine": { "light": "#089CC9", "dark": "#1AAFC4" },
+    "folder.tint.aquamarine.on": { "light": "#14110D", "dark": "#14110D" },
+    "folder.tint.aquamarine.card": { "light": "#089CC9F0", "dark": "#1AAFC4F0" },
+    "folder.tint.aquamarine.fold": { "light": "#067091", "dark": "#137E8D" },
+    "folder.tint.lapis": { "light": "#1F3E9E", "dark": "#2449B8" },
+    "folder.tint.lapis.on": { "light": "#FFFFFF", "dark": "#FFFFFF" },
+    "folder.tint.lapis.card": { "light": "#1F3E9EF0", "dark": "#2449B8F0" },
+    "folder.tint.lapis.fold": { "light": "#162D72", "dark": "#1A3584" },
+    "folder.tint.ruby": { "light": "#B0183F", "dark": "#C81E4A" },
+    "folder.tint.ruby.on": { "light": "#FFFFFF", "dark": "#FFFFFF" },
+    "folder.tint.ruby.card": { "light": "#B0183FF0", "dark": "#C81E4AF0" },
+    "folder.tint.ruby.fold": { "light": "#7F112D", "dark": "#901635" },
+    "folder.tint.citrine": { "light": "#B09A0C", "dark": "#D6BE19" },
+    "folder.tint.citrine.on": { "light": "#14110D", "dark": "#14110D" },
+    "folder.tint.citrine.card": { "light": "#B09A0CF0", "dark": "#D6BE19F0" },
+    "folder.tint.citrine.fold": { "light": "#7F6F09", "dark": "#9A8912" },
+    "folder.tint.tourmaline": { "light": "#C63E80", "dark": "#E25598" },
+    "folder.tint.tourmaline.on": { "light": "#FFFFFF", "dark": "#14110D" },
+    "folder.tint.tourmaline.card": { "light": "#C63E80F0", "dark": "#E25598F0" },
+    "folder.tint.tourmaline.fold": { "light": "#8F2D5C", "dark": "#A33D6D" },
+    "folder.tint.peridot": { "light": "#6E9A10", "dark": "#86B51C" },
+    "folder.tint.peridot.on": { "light": "#14110D", "dark": "#14110D" },
+    "folder.tint.peridot.card": { "light": "#6E9A10F0", "dark": "#86B51CF0" },
+    "folder.tint.peridot.fold": { "light": "#4F6F0C", "dark": "#608214" },
+    "folder.tint.topaz": { "light": "#D9940A", "dark": "#EE9A11" },
+    "folder.tint.topaz.on": { "light": "#14110D", "dark": "#14110D" },
+    "folder.tint.topaz.card": { "light": "#D9940AF0", "dark": "#EE9A11F0" },
+    "folder.tint.topaz.fold": { "light": "#9C6B07", "dark": "#AB6F0C" },
+    "kind.image": { "light": "#6E9A10", "dark": "#86B51C" },
+    "kind.image.on": { "light": "#14110D", "dark": "#14110D" },
+    "kind.image.ink": { "light": "#4F6E0B", "dark": "#A8D44A" },
+    "kind.screenshot": { "light": "#089CC9", "dark": "#1AAFC4" },
+    "kind.screenshot.on": { "light": "#14110D", "dark": "#14110D" },
+    "kind.screenshot.ink": { "light": "#0B717A", "dark": "#5CD3E3" },
+    "kind.video": { "light": "#B0183F", "dark": "#C81E4A" },
+    "kind.video.on": { "light": "#FFFFFF", "dark": "#FFFFFF" },
+    "kind.video.ink": { "light": "#A3173B", "dark": "#F27A97" },
+    "kind.audio": { "light": "#D9940A", "dark": "#EE9A11" },
+    "kind.audio.on": { "light": "#14110D", "dark": "#14110D" },
+    "kind.audio.ink": { "light": "#8A5604", "dark": "#F6BA55" },
+    "kind.pdf": { "light": "#B09A0C", "dark": "#D6BE19" },
+    "kind.pdf.on": { "light": "#14110D", "dark": "#14110D" },
+    "kind.pdf.ink": { "light": "#6E6007", "dark": "#E8D45A" },
+    "kind.document": { "light": "#C63E80", "dark": "#E25598" },
+    "kind.document.on": { "light": "#FFFFFF", "dark": "#14110D" },
+    "kind.document.ink": { "light": "#A9296F", "dark": "#F08DBA" },
+    "kind.archive": { "light": "#7A5133", "dark": "#8B5E3C" },
+    "kind.archive.on": { "light": "#FFFFFF", "dark": "#FFFFFF" },
+    "kind.archive.ink": { "light": "#6B472C", "dark": "#C99A76" },
+    "kind.installer": { "light": "#1F3E9E", "dark": "#2449B8" },
+    "kind.installer.on": { "light": "#FFFFFF", "dark": "#FFFFFF" },
+    "kind.installer.ink": { "light": "#2C3DAA", "dark": "#A0A8F2" },
+    "kind.code": { "light": "#0D5C3E", "dark": "#0E7C5B" },
+    "kind.code.on": { "light": "#FFFFFF", "dark": "#FFFFFF" },
+    "kind.code.ink": { "light": "#0B6A4E", "dark": "#4CC598" },
+    "kind.other": { "light": "#637697", "dark": "#7C93BA" },
+    "kind.other.on": { "light": "#FFFFFF", "dark": "#14110D" },
+    "kind.other.ink": { "light": "#485A7D", "dark": "#A7B6CF" }
   }
 }
