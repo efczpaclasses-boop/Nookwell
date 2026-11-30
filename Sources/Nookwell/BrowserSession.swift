@@ -71,7 +71,7 @@ final class BrowserSession {
     private(set) var crumbs: [PathCrumb]
     private(set) var phase: BrowsePhase = .loading
     private(set) var bytesAvailable: Int64?
-    private(set) var folderFacts: [String: FolderFacts] = []
+    private(set) var folderFacts: [String: FolderFacts] = [:]
     var selection: String?
     var cardSize: CardSize = .medium
     var goToPresented = false

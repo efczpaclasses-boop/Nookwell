@@ -7,8 +7,9 @@ import ImageIO
 enum MediaFacts {
     static func pixelSize(at url: URL) -> (width: Int, height: Int)? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? NSDictionary
+              let raw = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
         else { return nil }
+        let props = raw as NSDictionary
         guard let width = intValue(props[kCGImagePropertyPixelWidth]),
               let height = intValue(props[kCGImagePropertyPixelHeight]),
               width > 0, height > 0 else { return nil }
