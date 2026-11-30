@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.theme) private var theme
     var session: BrowserSession
     var sidebar: SidebarController
     var home: HomeController
@@ -27,6 +28,7 @@ struct ContentView: View {
                 )
             }
         }
+        .foregroundStyle(theme.color("text.primary"))
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 sidebar.saveNow()

@@ -31,7 +31,7 @@ struct SidebarColumn: View {
             }
             footer
         }
-        .background(.clear)
+        .background(theme.color("bg.sidebar"))
         .focusable()
         .onChange(of: sidebar.renameID) { _, id in focusedRename = id }
         .onKeyPress(.escape) {
@@ -240,8 +240,8 @@ struct SidebarColumn: View {
                         .frame(width: 16, height: 16)
                 }
             }
-            icon(shortcut, selected: selected)
-            title(shortcut.label, id: shortcut.id, primary: true, sectionHeader: false)
+            icon(shortcut, selected: selected, muted: unavailable)
+            title(shortcut.label, id: shortcut.id, primary: true, sectionHeader: false, muted: unavailable)
             if unavailable {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 11))
@@ -254,11 +254,12 @@ struct SidebarColumn: View {
         }
         .padding(.horizontal, 4)
         .frame(height: 28)
-        .background(
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(selected ? theme.color("selection") : Color.clear)
-        )
-        .opacity(unavailable ? 0.45 : 1)
+        .background {
+            if selected {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(theme.color("selection"))
+            }
+        }
         .contentShape(Rectangle())
         .help(unavailable ? "Not available" : shortcut.tooltip)
         .onTapGesture(count: 2) {
@@ -390,12 +391,13 @@ struct SidebarColumn: View {
     }
 
     @ViewBuilder
-    private func title(_ text: String, id: UUID, primary: Bool, sectionHeader: Bool) -> some View {
+    private func title(_ text: String, id: UUID, primary: Bool, sectionHeader: Bool, muted: Bool = false) -> some View {
+        let token = (muted || sectionHeader) ? "text.tertiary" : "text.primary"
         if sidebar.renameID == id {
             TextField("", text: $sidebar.renameText)
                 .textFieldStyle(.plain)
                 .font(.system(size: sectionHeader ? 11 : 13, weight: sectionHeader ? .semibold : .regular))
-                .foregroundStyle(theme.color(sectionHeader ? "text.tertiary" : "text.primary"))
+                .foregroundStyle(theme.color(token))
                 .onSubmit { sidebar.commitRename() }
                 .focused($focusedRename, equals: id)
                 .overlay(alignment: .bottom) {
@@ -404,7 +406,7 @@ struct SidebarColumn: View {
         } else {
             Text(text)
                 .font(.system(size: sectionHeader ? 11 : 13, weight: sectionHeader ? .semibold : .regular))
-                .foregroundStyle(theme.color(sectionHeader ? "text.tertiary" : "text.primary"))
+                .foregroundStyle(theme.color(token))
                 .lineLimit(1)
                 .onTapGesture(count: 2) {
                     guard sidebar.isEditing else { return }
@@ -413,7 +415,7 @@ struct SidebarColumn: View {
         }
     }
 
-    private func icon(_ shortcut: SidebarShortcut, selected: Bool) -> some View {
+    private func icon(_ shortcut: SidebarShortcut, selected: Bool, muted: Bool = false) -> some View {
         Group {
             if shortcut.role == .page {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
@@ -422,7 +424,7 @@ struct SidebarColumn: View {
             } else {
                 Image(systemName: shortcut.symbolName)
                     .font(.system(size: 13))
-                    .foregroundStyle(theme.color(selected ? "accent.ink" : "text.secondary"))
+                    .foregroundStyle(theme.color(muted ? "text.tertiary" : (selected ? "accent.ink" : "text.secondary")))
             }
         }
         .frame(width: 16, height: 16)
@@ -537,8 +539,8 @@ private struct TemplatePickerSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button("Apply Template") { sidebar.applySelectedTemplate() }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
-                    .tint(theme.color("accent.fill"))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(theme.color("accent.ink"))
             }
             .font(.system(size: 13))
         }
@@ -572,10 +574,12 @@ private struct TemplatePickerSheet: View {
                     }
                     .padding(6)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(sidebar.templateID == template ? theme.color("selection") : Color.clear)
-                    )
+                    .background {
+                        if sidebar.templateID == template {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(theme.color("selection"))
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
             }

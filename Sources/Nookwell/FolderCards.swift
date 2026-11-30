@@ -3,7 +3,7 @@ import AppKit
 import NookwellCore
 import SwiftUI
 
-/// Folder silhouette with a short tab in the centre. The front panel is frosted: system material plus the pastel fill.
+/// Folder silhouette with a short tab in the centre. The front panel is a flat palette fill.
 struct FolderBackShape: Shape {
     func path(in rect: CGRect) -> Path {
         let radius = rect.width * 0.12
@@ -51,10 +51,12 @@ struct FolderCard: View {
                 .frame(width: width)
         }
         .padding(4)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(selected ? theme.color("selection") : Color.clear)
-        )
+        .background {
+            if selected {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(theme.color("selection"))
+            }
+        }
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(theme.color("accent.ink"), lineWidth: selected ? 2 : 0)
@@ -83,7 +85,7 @@ struct FolderCard: View {
             FolderBackShape()
                 .fill(theme.color("folder.plain"))
                 .overlay(
-                    FolderBackShape().stroke(theme.color("folder.plain.ink").opacity(0.25), lineWidth: 1)
+                    FolderBackShape().stroke(theme.color("folder.plain.ink"), lineWidth: 1)
                 )
             if !peeks.isEmpty {
                 HStack(spacing: 4) {
@@ -107,26 +109,10 @@ struct FolderCard: View {
     }
 
     private var frontPanel: some View {
-        let fill = theme.color("folder.plain")
         let shape = RoundedRectangle(cornerRadius: width * 0.1, style: .continuous)
         return shape
-            .fill(.ultraThinMaterial)
-            .overlay(
-                shape.fill(
-                    LinearGradient(
-                        colors: [fill.opacity(0.75), fill.opacity(0.95)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            )
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(theme.color("bg.card", appearance: .light).opacity(0.45))
-                    .frame(height: 1)
-                    .padding(.horizontal, 8)
-            }
-            .overlay(shape.strokeBorder(theme.color("folder.plain.ink").opacity(0.25), lineWidth: 1))
+            .fill(theme.color("folder.plain"))
+            .overlay(shape.strokeBorder(theme.color("folder.plain.ink"), lineWidth: 1))
             .overlay {
                 Image(systemName: "folder")
                     .font(.system(size: width * 0.22))
@@ -135,12 +121,12 @@ struct FolderCard: View {
             .overlay(alignment: .bottomLeading) {
                 Text(summary)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(theme.color("text.primary", appearance: .light))
+                    .foregroundStyle(theme.color("text.primary"))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(pillFill, in: Capsule())
+                    .background(theme.color("bg.card"), in: Capsule())
                     .padding(6)
             }
     }
@@ -156,13 +142,9 @@ struct FolderCard: View {
 
     private var glyph: Color {
         if colorScheme == .dark {
-            return theme.color("text.primary", appearance: .light).opacity(0.8)
+            return theme.color("accent.onFill")
         }
-        return theme.color("folder.plain.ink", appearance: .light)
-    }
-
-    private var pillFill: Color {
-        theme.color("bg.card", appearance: .light).opacity(colorScheme == .dark ? 0.55 : 0.70)
+        return theme.color("folder.plain.ink")
     }
 
     @ViewBuilder
@@ -253,10 +235,12 @@ struct FileCard: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(theme.color("accent.ink"), lineWidth: selected ? 2 : 0)
         )
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(selected ? theme.color("selection") : Color.clear)
-        )
+        .background {
+            if selected {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(theme.color("selection"))
+            }
+        }
         .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .onHover { hovered = $0 }
         .overlay {
@@ -304,13 +288,10 @@ struct FileCard: View {
                         Spacer()
                         Text(durationText)
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(theme.color("bg.card", appearance: .light))
+                            .foregroundStyle(theme.color("bg.card"))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(
-                                theme.color("text.primary", appearance: .light).opacity(0.72),
-                                in: Capsule()
-                            )
+                            .background(theme.color("text.primary"), in: Capsule())
                             .padding(6)
                     }
                 }
@@ -365,9 +346,9 @@ struct FileCard: View {
 
     private var glyph: Color {
         if colorScheme == .dark {
-            return theme.color("text.primary", appearance: .light).opacity(0.8)
+            return theme.color("accent.onFill")
         }
-        return theme.color(kind.inkToken, appearance: .light)
+        return theme.color(kind.inkToken)
     }
 
     private func loadThumbnail() async {

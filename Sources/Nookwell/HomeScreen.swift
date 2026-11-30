@@ -428,8 +428,8 @@ struct HomeScreen: View {
                 .font(.system(size: 11))
                 .foregroundStyle(theme.color("text.secondary"))
             Button("Add widget") { home.showGallery = true }
-                .buttonStyle(.borderedProminent)
-                .tint(theme.color("accent.fill"))
+                .buttonStyle(.plain)
+                .foregroundStyle(theme.color("accent.ink"))
         }
         .frame(maxWidth: .infinity)
         .frame(height: 132)
@@ -459,10 +459,9 @@ struct HomeScreen: View {
 
     private func widgetCard(_ widget: HomeWidget) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            RoundedRectangle(cornerRadius: 2).fill(theme.color(strip(widget.kind))).frame(height: 4)
             Text(widget.kind == .pinned ? (widget.pinnedName ?? "Pinned folder") : widget.kind.title)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(theme.color(ink(widget.kind)))
+                .foregroundStyle(theme.color("text.secondary"))
             body(for: widget)
             Spacer(minLength: 0)
         }
@@ -473,13 +472,13 @@ struct HomeScreen: View {
         .overlay {
             if home.isEditing {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(theme.color("accent.ink").opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .strokeBorder(theme.color("stroke.hairline"), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
         }
         .overlay {
             if home.selectedID == widget.id && home.isEditing {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(theme.color("accent.ink"), lineWidth: 3)
+                    .strokeBorder(theme.color("accent.ink"), lineWidth: 1)
             }
         }
         .overlay(alignment: .topLeading) {
@@ -542,39 +541,45 @@ struct HomeScreen: View {
     }
 
     private var storageBody: some View {
-        HStack(spacing: 12) {
-            if let disk = home.storage.first {
-                ZStack {
-                    Circle().stroke(theme.color("fill.track"), lineWidth: 6)
-                    Circle()
-                        .trim(from: 0, to: disk.used)
-                        .stroke(theme.color("accent.fill"), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Text("\(Int((disk.used * 100).rounded()))%")
-                        .font(.system(size: 11, weight: .semibold))
+        VStack(alignment: .leading, spacing: 6) {
+            if home.storage.isEmpty {
+                Text("—")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(theme.color("text.primary"))
+            }
+            ForEach(Array(home.storage.enumerated()), id: \.element.id) { index, volume in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(storageLine(volume, primary: index == 0))
+                        .font(.system(size: index == 0 ? 13 : 11, weight: index == 0 ? .semibold : .regular))
+                        .foregroundStyle(theme.color(index == 0 ? "text.primary" : "text.secondary"))
+                        .lineLimit(1)
+                    capacityBar(volume.used)
                 }
-                .frame(width: 44, height: 44)
-                .onTapGesture { openFolder(URL(fileURLWithPath: disk.path, isDirectory: true)) }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(ByteText.format(disk.free)) free of \(ByteText.format(disk.total))")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(theme.color("text.primary"))
-                        .lineLimit(2)
-                    ForEach(Array(home.storage.dropFirst().prefix(2))) { volume in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(volume.name).font(.system(size: 11)).foregroundStyle(theme.color("text.secondary"))
-                            Capsule().fill(theme.color("fill.track")).frame(height: 4)
-                                .overlay(alignment: .leading) {
-                                    Capsule().fill(theme.color("accent.fill")).frame(width: 80 * volume.used)
-                                }
-                        }
-                        .onTapGesture { openFolder(URL(fileURLWithPath: volume.path, isDirectory: true)) }
-                    }
-                }
-            } else {
-                Text("—").font(.system(size: 28, weight: .semibold))
+                .contentShape(Rectangle())
+                .onTapGesture { openFolder(URL(fileURLWithPath: volume.path, isDirectory: true)) }
             }
         }
+    }
+
+    private func storageLine(_ volume: StorageReading, primary: Bool) -> String {
+        let amount = "\(ByteText.format(volume.free)) free of \(ByteText.format(volume.total))"
+        if primary {
+            return "\(Int((volume.used * 100).rounded()))% · \(amount)"
+        }
+        return "\(volume.name) · \(amount)"
+    }
+
+    private func capacityBar(_ used: Double) -> some View {
+        Rectangle()
+            .fill(theme.color("fill.track"))
+            .frame(height: 4)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .leading) {
+                Rectangle()
+                    .fill(theme.color("accent.fill"))
+                    .scaleEffect(x: used, y: 1, anchor: .leading)
+            }
+            .accessibilityHidden(true)
     }
 
     private var downloadsBody: some View {
@@ -666,28 +671,13 @@ struct HomeScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Recent")
                 .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(theme.color("text.primary"))
             if home.recent.isEmpty {
                 Text("Files you open will show here.")
                     .font(.system(size: 11))
                     .foregroundStyle(theme.color("text.secondary"))
             } else {
-                let files = Array(home.recent.prefix(12))
-                let columns = [GridItem(.adaptive(minimum: 112, maximum: 112), spacing: 16)]
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-                    ForEach(files) { file in
-                        VStack(alignment: .leading, spacing: 4) {
-                            RoundedRectangle(cornerRadius: 6).fill(theme.color("kind.document"))
-                                .frame(height: 64)
-                                .overlay(Image(systemName: "doc").foregroundStyle(theme.color("accent.onFill")))
-                            Text(file.name).font(.system(size: 11)).lineLimit(2)
-                            Text(RecentFiles.relative(file.lastUsed, now: home.now, calendar: .current))
-                                .font(.system(size: 11))
-                                .foregroundStyle(theme.color("text.secondary"))
-                        }
-                        .frame(width: 112)
-                        .onTapGesture { openRecent(file) }
-                    }
-                }
+                recentBody(limit: 12)
             }
         }
     }
@@ -696,6 +686,7 @@ struct HomeScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Tidy")
                 .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(theme.color("text.primary"))
             Text("Tidy isn't in this version yet. Nothing will be moved.")
                 .font(.system(size: 13))
                 .foregroundStyle(theme.color("text.secondary"))
@@ -724,28 +715,6 @@ struct HomeScreen: View {
     private var uses24Hour: Bool {
         let format = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: Locale.current) ?? ""
         return !format.contains("a")
-    }
-
-    private func strip(_ kind: HomeWidgetKind) -> String {
-        switch kind {
-        case .storage: return "kind.installer"
-        case .downloads: return "accent.fill"
-        case .pinned: return "folder.plain"
-        case .recent: return "kind.document"
-        case .clock: return "kind.audio"
-        case .workspaces: return "kind.pdf"
-        }
-    }
-
-    private func ink(_ kind: HomeWidgetKind) -> String {
-        switch kind {
-        case .storage: return "kind.installer.ink"
-        case .downloads: return "accent.ink"
-        case .pinned: return "folder.plain.ink"
-        case .recent: return "kind.document.ink"
-        case .clock: return "kind.audio.ink"
-        case .workspaces: return "kind.pdf.ink"
-        }
     }
 
     private func openFolder(_ url: URL) {
@@ -822,7 +791,7 @@ private struct WidgetGallery: View {
                 .frame(width: 96, height: 72)
                 .overlay(Text(kind.wide ? "Wide" : "Small").font(.system(size: 11)).foregroundStyle(theme.color("text.secondary")))
             VStack(alignment: .leading, spacing: 4) {
-                Text(kind.title).font(.system(size: 15, weight: .semibold))
+                Text(kind.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.color("text.primary"))
                 Text(kind.blurb).font(.system(size: 11)).foregroundStyle(theme.color("text.secondary")).lineLimit(2)
                 Text(kind.wide ? "Wide" : "Small")
                     .font(.system(size: 11))
@@ -833,8 +802,8 @@ private struct WidgetGallery: View {
                     else { home.add(kind) }
                 }
                 .disabled(added || home.editor.board.isFull)
-                .buttonStyle(.borderedProminent)
-                .tint(theme.color("accent.fill"))
+                .buttonStyle(.plain)
+                .foregroundStyle(theme.color(added ? "text.tertiary" : "accent.ink"))
             }
         }
         .padding(8)

@@ -11,7 +11,7 @@ struct Theme {
         Theme(palette: try? Palette.bundled())
     }
 
-    /// Unknown tokens fall back to a system colour so a palette problem never crashes the app.
+    /// Unknown tokens fall back to the system label colour. There is no palette token for a missing name.
     func color(_ token: String) -> Color {
         guard let pair = palette?[token] else { return Color(nsColor: .labelColor) }
         let dynamic = NSColor(name: NSColor.Name(token)) { appearance in
