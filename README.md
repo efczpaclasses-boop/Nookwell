@@ -2,7 +2,7 @@
 
 A calm, colourful file browser for macOS 15 (Sequoia), written in SwiftUI and AppKit.
 
-Nookwell is an early work in progress. This build opens on Home, where you can keep widgets for storage, Downloads and a pinned folder, and it lets you customise the sidebar. Those choices are saved in Nookwell's own settings and never rename or move your files. A Downloads tidy-up with Undo, Workspaces and quick search come next.
+Nookwell is an early work in progress. This build opens on Home, where you can keep widgets for storage, Downloads and a pinned folder, and it lets you customise the sidebar. Those choices are saved in Nookwell's own settings and never rename or move your files. The Downloads tidy rules (plan, move, undo) are in the library; the plan sheet, Workspaces and quick search come next.
 
 Promises the app keeps:
 
