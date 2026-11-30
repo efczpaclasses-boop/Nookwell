@@ -1,6 +1,6 @@
 import Foundation
 
-/// One row in the sidebar. This slice only has placeholders; nothing reads the disk.
+/// One row in the sidebar. The app opens Home and Downloads as real folders; this model does not touch the disk.
 public enum SidebarItem: String, CaseIterable, Identifiable, Hashable, Sendable {
     case home
     case workspaces

@@ -9,7 +9,7 @@ let package = Package(
         .library(name: "NookwellCore", targets: ["NookwellCore"])
     ],
     targets: [
-        // Plain Foundation logic: palette, sidebar model. No UI, so it is unit-testable on CI.
+        // Plain Foundation logic: palette, folders, navigation. No UI, so it is unit-testable on CI.
         .target(
             name: "NookwellCore",
             resources: [.copy("Resources/Palette.json")]
