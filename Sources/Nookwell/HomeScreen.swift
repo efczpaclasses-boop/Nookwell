@@ -333,7 +333,6 @@ struct HomeScreen: View {
             Button(home.isEditing ? "Done" : "Edit Widgets") { home.isEditing.toggle() }
         }
         .sheet(isPresented: $home.showGallery) { WidgetGallery(home: home) }
-        .sheet(isPresented: $home.showTidyNote) { tidyNote }
         .confirmationDialog("Replace your widgets with the default three?", isPresented: $home.showReset, titleVisibility: .visible) {
             Button("Reset") { home.reset() }
             Button("Cancel", role: .cancel) {}
@@ -587,7 +586,7 @@ struct HomeScreen: View {
                 .onTapGesture {
                     openFolder(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads", isDirectory: true))
                 }
-            Button("Tidy…") { home.showTidyNote = true }
+            Button("Tidy…") { session.tidyPresented = true }
                 .buttonStyle(.plain)
                 .font(.system(size: 11, weight: .semibold))
         }
@@ -676,31 +675,12 @@ struct HomeScreen: View {
         }
     }
 
-    private var tidyNote: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Tidy")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(theme.color("text.primary"))
-            Text("Tidy isn't in this version yet. Nothing will be moved.")
-                .font(.system(size: 13))
-                .foregroundStyle(theme.color("text.secondary"))
-            HStack {
-                Spacer()
-                Button("OK") { home.showTidyNote = false }
-                    .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(24)
-        .frame(width: 420)
-        .background(theme.color("bg.raised"))
-    }
-
     private var widgetEscape: some View {
         Button("Leave widget edit") {
             home.isEditing = false
         }
         .keyboardShortcut(.cancelAction)
-        .disabled(!home.isEditing || home.showGallery || home.showReset || home.showTidyNote)
+        .disabled(!home.isEditing || home.showGallery || home.showReset)
         .opacity(0)
         .frame(width: 0, height: 0)
         .accessibilityHidden(true)

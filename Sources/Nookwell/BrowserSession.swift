@@ -75,6 +75,7 @@ final class BrowserSession {
     var selection: String?
     var cardSize: CardSize = .medium
     var goToPresented = false
+    var tidyPresented = false
     var goToText = ""
     var goToMessage: String?
     var allowHelpPresented = false

@@ -38,6 +38,10 @@ struct FolderBrowserView: View {
                 Button { session.goUp() } label: { Image(systemName: "chevron.up") }
                     .disabled(!session.canGoUp)
                     .help("Up")
+                if session.currentURL.lastPathComponent.caseInsensitiveCompare("Downloads") == .orderedSame {
+                    Button("Tidy Downloads…") { session.tidyPresented = true }
+                        .help("Sort loose files in Downloads")
+                }
             }
         }
         .background { returnKey }

@@ -5,7 +5,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.theme) private var theme
-    var session: BrowserSession
+    @Bindable var session: BrowserSession
     var sidebar: SidebarController
     var home: HomeController
 
@@ -30,6 +30,9 @@ struct ContentView: View {
         }
         .foregroundStyle(theme.color("text.primary"))
         .background(GlassPanel(role: .window))
+        .sheet(isPresented: $session.tidyPresented) {
+            TidySheet(downloads: TidySheet.downloadsFolder()) { session.tidyPresented = false }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 sidebar.saveNow()

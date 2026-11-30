@@ -19,6 +19,9 @@ struct NookwellApp: App {
         }
         .defaultSize(width: 1180, height: 740)
         .commands {
+            CommandMenu("Folder") {
+                Button("Tidy Downloads…") { session.tidyPresented = true }
+            }
             CommandMenu("Go") {
                 Button("Back") { session.goBack() }
                     .keyboardShortcut("[", modifiers: .command)
