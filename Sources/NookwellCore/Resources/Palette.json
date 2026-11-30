@@ -1,0 +1,155 @@
+{
+  "name": "Nookwell pastel",
+  "source": "DESIGN.md section 3, Option B (locked 30 Nov 2026)",
+  "note": "selection uses 8-digit hex: last two digits are opacity (35% light, 22% dark).",
+  "tokens": {
+    "bg.window": {
+      "light": "#F7F6F3",
+      "dark": "#171A1C"
+    },
+    "bg.sidebar": {
+      "light": "#EFEDE8",
+      "dark": "#1D2124"
+    },
+    "bg.card": {
+      "light": "#FFFFFF",
+      "dark": "#23282B"
+    },
+    "bg.cardHover": {
+      "light": "#F2F0EB",
+      "dark": "#2A3034"
+    },
+    "bg.raised": {
+      "light": "#FFFFFF",
+      "dark": "#262B2F"
+    },
+    "stroke.hairline": {
+      "light": "#DEDAD2",
+      "dark": "#343B40"
+    },
+    "fill.track": {
+      "light": "#E4E0D8",
+      "dark": "#30363A"
+    },
+    "text.primary": {
+      "light": "#1E1C19",
+      "dark": "#ECEAE5"
+    },
+    "text.secondary": {
+      "light": "#5F5A52",
+      "dark": "#A9A59D"
+    },
+    "text.tertiary": {
+      "light": "#6E685F",
+      "dark": "#858077"
+    },
+    "accent.fill": {
+      "light": "#9ED8D0",
+      "dark": "#7CC7BE"
+    },
+    "accent.ink": {
+      "light": "#0E6B66",
+      "dark": "#9BE0D7"
+    },
+    "accent.onFill": {
+      "light": "#1E1C19",
+      "dark": "#0B1F1E"
+    },
+    "selection": {
+      "light": "#9ED8D059",
+      "dark": "#7CC7BE38"
+    },
+    "success.fill": {
+      "light": "#B7DEC3",
+      "dark": "#8CC29E"
+    },
+    "success.ink": {
+      "light": "#2E6B45",
+      "dark": "#9FD6B1"
+    },
+    "warning.ink": {
+      "light": "#7A5A12",
+      "dark": "#EED38F"
+    },
+    "folder.plain": {
+      "light": "#B3D3C9",
+      "dark": "#87AFA4"
+    },
+    "folder.plain.ink": {
+      "light": "#2F6658",
+      "dark": "#B5D8CD"
+    },
+    "kind.image": {
+      "light": "#B5D6A7",
+      "dark": "#8DB37F"
+    },
+    "kind.image.ink": {
+      "light": "#3F6B33",
+      "dark": "#B9DDA9"
+    },
+    "kind.video": {
+      "light": "#F4BFA8",
+      "dark": "#D9997F"
+    },
+    "kind.video.ink": {
+      "light": "#94462B",
+      "dark": "#F5C6B2"
+    },
+    "kind.audio": {
+      "light": "#EED89A",
+      "dark": "#CDB46E"
+    },
+    "kind.audio.ink": {
+      "light": "#755A10",
+      "dark": "#F0DC9E"
+    },
+    "kind.pdf": {
+      "light": "#E5B8CB",
+      "dark": "#C48EA6"
+    },
+    "kind.pdf.ink": {
+      "light": "#8A3159",
+      "dark": "#EDC3D5"
+    },
+    "kind.document": {
+      "light": "#B3C9E0",
+      "dark": "#8DA8C6"
+    },
+    "kind.document.ink": {
+      "light": "#34587F",
+      "dark": "#BCD1E8"
+    },
+    "kind.archive": {
+      "light": "#DBC3AA",
+      "dark": "#B89E82"
+    },
+    "kind.archive.ink": {
+      "light": "#765236",
+      "dark": "#E2CDB7"
+    },
+    "kind.installer": {
+      "light": "#D6C6C9",
+      "dark": "#AE9A9E"
+    },
+    "kind.installer.ink": {
+      "light": "#664E54",
+      "dark": "#DCCBCE"
+    },
+    "kind.code": {
+      "light": "#D3D99F",
+      "dark": "#AFB676"
+    },
+    "kind.code.ink": {
+      "light": "#59651C",
+      "dark": "#DAE0A8"
+    },
+    "kind.other": {
+      "light": "#DDD5C8",
+      "dark": "#B2A99B"
+    },
+    "kind.other.ink": {
+      "light": "#645C50",
+      "dark": "#DCD3C5"
+    }
+  }
+}

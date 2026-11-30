@@ -1,0 +1,94 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash   # runs with -eo pipefail, so a failing command in a pipe fails the step
+
+jobs:
+  macos:
+    # Intel (x86_64) GitHub-hosted runner; label from
+    # https://docs.github.com/en/actions/reference/runners/github-hosted-runners (checked 30 Nov 2026).
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          swift --version
+
+      - name: Run unit tests
+        run: swift test 2>&1 | tee test-output.txt
+
+      - name: Build universal release (arm64 + x86_64)
+        run: |
+          swift build -c release --arch arm64 --arch x86_64
+          BIN_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+          echo "BIN_DIR=$BIN_DIR" >> "$GITHUB_ENV"
+          ls -la "$BIN_DIR"
+
+      - name: Check the binary holds x86_64 and arm64
+        run: |
+          ARCHS="$(lipo -archs "$BIN_DIR/Nookwell")"
+          echo "Architectures: $ARCHS"
+          [[ " $ARCHS " == *" x86_64 "* ]] || { echo "x86_64 slice missing"; exit 1; }
+          [[ " $ARCHS " == *" arm64 "* ]] || { echo "arm64 slice missing"; exit 1; }
+
+      - name: Assemble Nookwell.app
+        run: |
+          APP=Nookwell.app
+          rm -rf "$APP"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "$BIN_DIR/Nookwell" "$APP/Contents/MacOS/Nookwell"
+          cp Support/Info.plist "$APP/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "$GITHUB_RUN_NUMBER" "$APP/Contents/Info.plist"
+          cp Sources/NookwellCore/Resources/Palette.json "$APP/Contents/Resources/Palette.json"
+          printf 'APPL????' > "$APP/Contents/PkgInfo"
+          plutil -lint "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist"
+          lipo -archs "$APP/Contents/MacOS/Nookwell"
+
+      - name: Ad-hoc sign and verify
+        run: |
+          codesign --force --deep --sign - Nookwell.app
+          codesign --verify --deep --strict --verbose=2 Nookwell.app
+          codesign -dv Nookwell.app 2>&1
+
+      - name: Zip
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent Nookwell.app Nookwell-macOS.zip
+          ls -la Nookwell-macOS.zip
+          shasum -a 256 Nookwell-macOS.zip
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nookwell-macOS
+          path: Nookwell-macOS.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: test-output.txt
+          if-no-files-found: ignore
+          retention-days: 30
