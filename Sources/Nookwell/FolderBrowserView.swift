@@ -5,6 +5,7 @@ import SwiftUI
 struct FolderBrowserView: View {
     @Environment(\.theme) private var theme
     @Bindable var session: BrowserSession
+    var opensOnReturn = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -210,7 +211,7 @@ struct FolderBrowserView: View {
     private var returnKey: some View {
         Button("Open Selection") { session.openSelection() }
             .keyboardShortcut(.defaultAction)
-            .disabled(session.selection == nil || session.goToPresented || session.allowHelpPresented)
+            .disabled(!opensOnReturn || session.selection == nil || session.goToPresented || session.allowHelpPresented)
             .opacity(0)
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)

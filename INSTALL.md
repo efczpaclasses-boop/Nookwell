@@ -37,6 +37,8 @@ Another way: try to open the app once, then go to **System Settings › Privacy 
 
 ## What this build can do
 
-This build lets you browse your Home folder and Downloads as cards. Double-click a folder to open it, or a file to open it in its usual app. Back, forward and up are in the toolbar, and the path bar shows where you are.
+This build lets you browse folders as cards. Home opens your home folder, and the sidebar can also pin Desktop, Documents, Downloads, Applications and any folder you add. Double-click a folder to open it, or a file to open it in its usual app.
 
-Nookwell only reads these folders. It does not move, rename or delete files. If macOS will not allow access, the window says so and explains how to allow it. Nookwell does not open System Settings for you.
+You can customise the sidebar: add, rename, reorder and remove shortcuts, or apply a template. Those changes are saved for Nookwell only. They do not rename, move or delete anything on disk.
+
+If macOS will not allow access, the window says so and explains how to allow it. Nookwell does not open System Settings for you.

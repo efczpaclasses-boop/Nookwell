@@ -8,10 +8,11 @@ struct NookwellApp: App {
     // Loaded once at launch from a small bundled JSON file. No disk scanning happens here.
     private let theme = Theme.load()
     @State private var session = BrowserSession()
+    @State private var sidebar = SidebarController()
 
     var body: some Scene {
         Window("Nookwell", id: "main") {
-            ContentView(session: session)
+            ContentView(session: session, sidebar: sidebar)
                 .environment(\.theme, theme)
                 .frame(minWidth: 900, minHeight: 580)
         }
@@ -31,6 +32,26 @@ struct NookwellApp: App {
                 Button("Go to Folder…") { session.goToPresented = true }
                     .keyboardShortcut("l", modifiers: .command)
                     .disabled(!session.isShowingFolder)
+            }
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") { sidebar.undo() }
+                    .keyboardShortcut("z", modifiers: .command)
+                    .disabled(!sidebar.editor.canUndo)
+                Button("Redo") { sidebar.redo() }
+                    .keyboardShortcut("z", modifiers: [.command, .shift])
+                    .disabled(!sidebar.editor.canRedo)
+            }
+            CommandGroup(after: .sidebar) {
+                Button(sidebar.isEditing ? "Done" : "Customise Sidebar…") { sidebar.toggleEditing() }
+                Button("Sidebar Templates…") { sidebar.showTemplates = true }
+                Button("Reset Sidebar to Default…") { sidebar.showResetConfirm = true }
+                Divider()
+                Button("Move Up") { sidebar.moveSelection(direction: -1) }
+                    .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+                    .disabled(!sidebar.isEditing)
+                Button("Move Down") { sidebar.moveSelection(direction: 1) }
+                    .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+                    .disabled(!sidebar.isEditing)
             }
             CommandGroup(after: .toolbar) {
                 Button("Smaller Cards") { session.shrinkCards() }
