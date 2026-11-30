@@ -21,7 +21,6 @@ public enum TidyUndoSkipReason: String, Equatable, Sendable {
     case missing
     case changed
     case failed
-    case expired
     case outsideRoot
 }
 
@@ -43,19 +42,26 @@ public struct TidyUndoReport: Equatable, Sendable {
     public var skipped: [TidyUndoSkip]
     public var removedEmptyFolders: [String]
     public var alreadyComplete: Bool
-    public var expired: Bool
+    /// The user chose Keep, so this journal is not undone.
+    public var alreadyKept: Bool
 
     public static let none = TidyUndoReport(
         restored: [], restoredAside: [], skipped: [], removedEmptyFolders: [],
-        alreadyComplete: false, expired: false
+        alreadyComplete: false, alreadyKept: false
     )
+}
+
+/// A tidy that has not been undone and has not been kept. There is no age limit.
+public struct TidyPendingJournal: Equatable, Sendable {
+    public var url: URL
+    public var identifier: UUID
+    public var createdAt: Date
+    public var root: String
 }
 
 /// Moves a confirmed plan, then can put it back. The journal is JSON lines, fsync'd before each move.
 public struct TidyExecutor: Sendable {
     public let journalDirectory: URL
-    /// The last tidy stays undoable for 7 days (SPEC §4).
-    public static let retention: TimeInterval = 7 * 24 * 60 * 60
 
     public init(journalDirectory: URL) {
         self.journalDirectory = journalDirectory
@@ -134,25 +140,56 @@ public struct TidyExecutor: Sendable {
         return TidyPerformReport(journalURL: journal.url, moved: moved, stopped: stopped)
     }
 
-    public func undoLatest(now: Date = Date()) throws -> TidyUndoReport {
-        guard let url = try newestOpenJournal(now: now) else { return .none }
-        return try undo(journalAt: url, now: now)
+    /// Journals still waiting: not undone, and not marked kept. Newest first.
+    public func pendingJournals() throws -> [TidyPendingJournal] {
+        try Journal.list(in: journalDirectory).compactMap { url, lines in
+            guard Journal.isPending(lines),
+                  let header = lines.first(where: { $0.kind == "header" }),
+                  let identifier = header.id,
+                  let createdAt = header.createdAt,
+                  let root = header.root else { return nil }
+            return TidyPendingJournal(url: url, identifier: identifier, createdAt: createdAt, root: root)
+        }
+        .sorted { $0.createdAt > $1.createdAt }
     }
 
-    public func undo(journalAt url: URL, now: Date = Date()) throws -> TidyUndoReport {
+    /// Marks a journal kept. It stays on disk and is no longer offered for undo.
+    @discardableResult
+    public func keep(journalAt url: URL) throws -> Bool {
         try Journal.assertFile(url, in: journalDirectory)
         let lines = try Journal.read(url)
-        guard let header = lines.first(where: { $0.kind == "header" }), let root = header.root, let created = header.createdAt else {
+        guard Journal.isPending(lines) else { return false }
+        try Journal.append(JournalLine(kind: "kept"), to: url)
+        return true
+    }
+
+    /// Keeps the newest pending journal. Returns its URL, or nil when nothing is pending.
+    @discardableResult
+    public func keepLatest() throws -> URL? {
+        guard let newest = try pendingJournals().first else { return nil }
+        guard try keep(journalAt: newest.url) else { return nil }
+        return newest.url
+    }
+
+    public func undoLatest() throws -> TidyUndoReport {
+        guard let url = try pendingJournals().first?.url else { return .none }
+        return try undo(journalAt: url)
+    }
+
+    public func undo(journalAt url: URL) throws -> TidyUndoReport {
+        try Journal.assertFile(url, in: journalDirectory)
+        let lines = try Journal.read(url)
+        guard let header = lines.first(where: { $0.kind == "header" }), let root = header.root else {
             throw TidyError.unreadable(url.path)
+        }
+        if lines.contains(where: { $0.kind == "kept" }) {
+            var report = TidyUndoReport.none
+            report.alreadyKept = true
+            return report
         }
         if lines.contains(where: { $0.kind == "complete" }) {
             var report = TidyUndoReport.none
             report.alreadyComplete = true
-            return report
-        }
-        if now.timeIntervalSince(created) > Self.retention {
-            var report = TidyUndoReport.none
-            report.expired = true
             return report
         }
         let cancelled = Set(lines.filter { $0.kind == "cancel" }.compactMap(\.from))
@@ -193,26 +230,6 @@ public struct TidyExecutor: Sendable {
         }
         try Journal.append(JournalLine(kind: "complete"), to: url)
         return report
-    }
-
-    private func newestOpenJournal(now: Date) throws -> URL? {
-        let fm = FileManager.default
-        let directory = TidyPaths.standardized(journalDirectory)
-        guard fm.fileExists(atPath: directory) else { return nil }
-        let names = try fm.contentsOfDirectory(atPath: directory)
-        var best: (Date, URL)?
-        for name in names where name.hasPrefix("tidy-") && name.hasSuffix(".jsonl") {
-            let url = URL(fileURLWithPath: directory).appendingPathComponent(name)
-            let lines = (try? Journal.read(url)) ?? []
-            guard let header = lines.first(where: { $0.kind == "header" }),
-                  let created = header.createdAt,
-                  !lines.contains(where: { $0.kind == "complete" }),
-                  now.timeIntervalSince(created) <= Self.retention else { continue }
-            if best == nil || created > best!.0 {
-                best = (created, url)
-            }
-        }
-        return best?.1
     }
 
     private func claim(_ name: String, in directory: URL, claimed: inout [String: Set<String>], fileManager: FileManager) -> String {
@@ -338,6 +355,23 @@ private struct Journal {
         var data = try encoder.encode(line)
         data.append(0x0A)
         try DurableLog.append(data, to: url.path)
+    }
+
+    static func isPending(_ lines: [JournalLine]) -> Bool {
+        !lines.contains { $0.kind == "complete" || $0.kind == "kept" }
+    }
+
+    static func list(in directory: URL) throws -> [(URL, [JournalLine])] {
+        let fm = FileManager.default
+        let folder = TidyPaths.standardized(directory)
+        guard fm.fileExists(atPath: folder) else { return [] }
+        let names = try fm.contentsOfDirectory(atPath: folder)
+        var found: [(URL, [JournalLine])] = []
+        for name in names where name.hasPrefix("tidy-") && name.hasSuffix(".jsonl") {
+            let url = URL(fileURLWithPath: folder).appendingPathComponent(name)
+            found.append((url, try read(url)))
+        }
+        return found
     }
 
     static func read(_ url: URL) throws -> [JournalLine] {
