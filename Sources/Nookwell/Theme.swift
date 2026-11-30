@@ -20,6 +20,12 @@ struct Theme {
         }
         return Color(nsColor: dynamic)
     }
+
+    /// A colour for one appearance, used when a control must not follow the system (for example text on a white pill).
+    func color(_ token: String, appearance: Appearance) -> Color {
+        guard let pair = palette?[token] else { return Color(nsColor: .labelColor) }
+        return Color(nsColor: NSColor(pair.color(for: appearance)))
+    }
 }
 
 private extension NSColor {

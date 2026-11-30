@@ -28,6 +28,14 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Faraz Dockrat. MIT licence.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Nookwell shows your Desktop when you open that folder. It only reads it.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Nookwell shows your Documents when you open that folder. It only reads it.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Nookwell shows your Downloads folder so you can browse it. It only reads it.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Nookwell shows folders on drives you open. It only reads them.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

@@ -2,7 +2,7 @@
 
 A calm, colourful file browser for macOS 15 (Sequoia), written in SwiftUI and AppKit.
 
-Nookwell is an early work in progress. Today it is only the app shell: one window with a sidebar (Home, Workspaces, Downloads) in a soft pastel palette that follows light and dark mode. File browsing, a Downloads tidy-up with Undo, Workspaces and quick search come next.
+Nookwell is an early work in progress. This build browses folders as cards. Home opens your home folder, Downloads opens Downloads, and you can move back, forward and up. It only reads files. A Downloads tidy-up with Undo, Workspaces and quick search come next.
 
 Promises the app keeps:
 

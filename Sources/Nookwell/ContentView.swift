@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(\.theme) private var theme
+    var session: BrowserSession
     @State private var model = SidebarModel()
 
     var body: some View {
@@ -21,7 +22,22 @@ struct ContentView: View {
             .tint(theme.color("accent.ink"))
             .navigationSplitViewColumnWidth(min: 180, ideal: 224, max: 300)
         } detail: {
-            PlaceholderPage(item: model.selection)
+            if model.selection == .workspaces {
+                PlaceholderPage(item: .workspaces)
+            } else {
+                FolderBrowserView(session: session)
+            }
+        }
+        .task(id: model.selection) {
+            session.isShowingFolder = model.selection != .workspaces
+            switch model.selection {
+            case .home:
+                session.show(KnownFolders.home())
+            case .downloads:
+                session.show(KnownFolders.downloads())
+            case .workspaces:
+                break
+            }
         }
     }
 
@@ -37,6 +53,22 @@ struct ContentView: View {
         ForEach(items) { item in
             Label(item.title, systemImage: item.symbol)
                 .tag(item)
+                .contentShape(Rectangle())
+                .onTapGesture { openSidebar(item) }
+        }
+    }
+
+    /// Clicking Home or Downloads always opens that folder, including when the row is already selected.
+    private func openSidebar(_ item: SidebarItem) {
+        model.select(item)
+        session.isShowingFolder = item != .workspaces
+        switch item {
+        case .home:
+            session.show(KnownFolders.home())
+        case .downloads:
+            session.show(KnownFolders.downloads())
+        case .workspaces:
+            break
         }
     }
 }
